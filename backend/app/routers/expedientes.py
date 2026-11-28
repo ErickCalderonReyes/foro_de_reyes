@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from ..models.schemas import ExpedienteIn
-from ..services import ds160_service, export_service, si_service, store
+from ..services import ds160_service, export_service, pdf_service, si_service, store
 from ..sources import CONECTORES, ORDEN
 from ..sources.base import persona_demo, personas_demo
 
@@ -151,6 +151,19 @@ def marcar_lista(eid: str):
         raise HTTPException(409, {"mensaje": "Faltan alertas por revisar", "pendientes": pendientes})
     exp["lista"] = True
     return _publico(exp)
+
+
+@router.get("/expedientes/{eid}/export.pdf")
+def exportar_pdf(eid: str):
+    exp = _exp(eid)
+    if not exp["analisis"]:
+        raise HTTPException(409, "Primero hay que analizar el expediente")
+    data = pdf_service.a_pdf(exp)
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="DS160_{exp["curp"]}.pdf"'},
+    )
 
 
 @router.get("/expedientes/{eid}/export.docx")

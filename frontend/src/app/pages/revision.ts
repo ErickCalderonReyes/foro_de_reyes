@@ -24,7 +24,8 @@ import { Alerta, Expediente } from '../models';
             <p>Todas las alertas fueron revisadas. Ya puedes copiar las respuestas al portal oficial del DS-160 y enviarlo tú.</p>
             <div class="row">
               <a class="btn primary" href="https://ceac.state.gov/genniv/" target="_blank" rel="noopener noreferrer">↗ Ir al portal oficial del DS-160</a>
-              <a class="btn" [href]="api.exportUrl(e.id)">⬇ Descargar Word</a>
+              <a class="btn primary" [href]="api.pdfUrl(e.id)">⬇ Descargar PDF para enviar a tu agente</a>
+              <a class="btn" [href]="api.exportUrl(e.id)">⬇ Word</a>
               <a class="btn" [routerLink]="['/resultado', e.id]">Ver respuestas para copiar</a>
               <a class="btn" [routerLink]="['/entrevista', e.id]">🎙️ Ensayar entrevista</a>
               <a class="btn ghost" routerLink="/">Nuevo expediente</a>

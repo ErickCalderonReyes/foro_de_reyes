@@ -18,7 +18,7 @@ import { Campo, EstadoCampo, Expediente } from '../models';
             </div>
             <div class="actions no-print">
               <a class="btn" [href]="api.exportUrl(e.id)">⬇ Word</a>
-              <button class="btn" (click)="imprimir()">⬇ PDF</button>
+              <a class="btn" [href]="api.pdfUrl(e.id)" title="Descarga el DS-160 lleno en PDF para enviarlo a tu agente">⬇ PDF</a>
               <a class="btn" [routerLink]="['/entrevista', e.id]">🎙️ Ensayar entrevista</a>
               <a class="btn primary" [routerLink]="['/revision', e.id]">Revisar alertas →</a>
             </div>

@@ -78,6 +78,10 @@ export class ApiService {
     return firstValueFrom(this.http.post(`${API_URL}/voz`, { texto }, { responseType: 'blob' }));
   }
 
+  pdfUrl(id: string) {
+    return `${API_URL}/expedientes/${id}/export.pdf`;
+  }
+
   exportUrl(id: string) {
     return `${API_URL}/expedientes/${id}/export.docx`;
   }
