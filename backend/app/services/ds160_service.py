@@ -27,6 +27,7 @@ FUENTE_NOMBRE = {
     "constancia_fiscal": "Constancia fiscal (documento)",
     "ine": "INE (documento)",
     "captura": "Captura",
+    "regla": "Regla del DS-160",
 }
 
 STOP_EMPRESA = {"SA", "DE", "CV", "S", "A", "C", "V", "SAPI", "RL", "SC"}
@@ -147,8 +148,11 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
         for t in tipos:
             c.agregar(t, *doc(t, clave))
 
-    # --- Datos personales
-    S = "Datos personales"
+    # Las secciones siguen el mismo orden y nombres que el menú del portal oficial del DS-160
+    CAPTURA = "Lo responde la persona en el portal."
+
+    # --- Personal 1
+    S = "Personal 1 · Datos personales"
     apellidos_ren = " ".join(x for x in [ren.get("primer_apellido"), ren.get("segundo_apellido")] if x)
     c = campo("apellidos", S, "Apellidos", "Surnames")
     c.agregar("renapo", apellidos_ren, fecha_de.get("renapo"))
@@ -162,25 +166,34 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
     c.agregar("ine", ine.get("nombres"), fecha_de.get("ine"))
     de_docs(c, "nombres", "curp", "pasaporte")
 
+    c = campo("alfabeto_nativo", S, "Nombre en alfabeto nativo", "Full Name in Native Alphabet")
+    c.agregar("regla", "DOES NOT APPLY (marcar la casilla)", None)
+
+    campo("otros_nombres", S, "¿Ha usado otros nombres?", "Have you ever used other names?", nota_faltante=CAPTURA)
+
     c = campo("sexo", S, "Sexo", "Sex", norm=norm_sexo)
     c.agregar("renapo", ren.get("sexo"), fecha_de.get("renapo"))
     c.agregar("ine", ine.get("sexo"), fecha_de.get("ine"))
     de_docs(c, "sexo", "curp", "pasaporte")
+
+    campo("estado_civil", S, "Estado civil", "Marital Status", nota_faltante=CAPTURA)
 
     c = campo("fecha_nacimiento", S, "Fecha de nacimiento", "Date of Birth")
     c.agregar("renapo", ren.get("fecha_nacimiento"), fecha_de.get("renapo"))
     c.agregar("ine", ine.get("fecha_nacimiento"), fecha_de.get("ine"))
     de_docs(c, "fecha_nacimiento", "curp", "pasaporte")
 
-    c = campo("ciudad_nacimiento", S, "Ciudad de nacimiento", "City of Birth")
+    c = campo("ciudad_nacimiento", S, "Ciudad de nacimiento", "City")
     c.agregar("renapo", ren.get("municipio_nacimiento"), fecha_de.get("renapo"))
     de_docs(c, "ciudad_nacimiento", "curp", "pasaporte")
-    c = campo("estado_nacimiento", S, "Estado de nacimiento", "State/Province of Birth")
+    c = campo("estado_nacimiento", S, "Estado de nacimiento", "State/Province")
     c.agregar("renapo", ren.get("entidad_nacimiento"), fecha_de.get("renapo"))
     de_docs(c, "estado_nacimiento", "curp", "pasaporte")
-    c = campo("pais_nacimiento", S, "País de nacimiento", "Country/Region of Birth")
+    c = campo("pais_nacimiento", S, "País de nacimiento", "Country/Region")
     c.agregar("renapo", ren.get("pais_nacimiento"), fecha_de.get("renapo"))
 
+    # --- Personal 2
+    S = "Personal 2 · Nacionalidad e identificación"
     c = campo("nacionalidad", S, "Nacionalidad", "Country/Region of Origin (Nationality)")
     c.agregar("renapo", ren.get("nacionalidad"), fecha_de.get("renapo"))
     c.agregar("sre", sre.get("nacionalidad"), fecha_de.get("sre"))
@@ -190,26 +203,24 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
     c.agregar("renapo", ren.get("curp"), fecha_de.get("renapo"))
     de_docs(c, "curp", "curp", "pasaporte")
 
-    # --- Pasaporte
-    S = "Pasaporte"
-    c = campo("pasaporte_numero", S, "Número de pasaporte", "Passport/Travel Document Number")
-    c.agregar("sre", sre.get("numero_pasaporte"), fecha_de.get("sre"))
-    c.agregar("pasaporte", *doc("pasaporte", "numero_pasaporte"))
-    c = campo("pasaporte_tipo", S, "Tipo de documento", "Passport/Travel Document Type")
-    c.agregar("sre", sre.get("tipo"), fecha_de.get("sre"))
-    c = campo("pasaporte_autoridad", S, "Autoridad que lo expidió", "Issuing Authority")
-    c.agregar("sre", sre.get("autoridad"), fecha_de.get("sre"))
-    c = campo("pasaporte_lugar", S, "Lugar de expedición", "Where was the Passport Issued?")
-    c.agregar("sre", sre.get("lugar_emision"), fecha_de.get("sre"))
-    c = campo("pasaporte_emision", S, "Fecha de expedición", "Issuance Date")
-    c.agregar("sre", sre.get("fecha_emision"), fecha_de.get("sre"))
-    c.agregar("pasaporte", *doc("pasaporte", "fecha_emision"))
-    c = campo("pasaporte_vencimiento", S, "Fecha de vencimiento", "Expiration Date")
-    c.agregar("sre", sre.get("fecha_vencimiento"), fecha_de.get("sre"))
-    c.agregar("pasaporte", *doc("pasaporte", "fecha_vencimiento"))
+    c = campo("ssn", S, "Número de Seguro Social de EUA", "U.S. Social Security Number")
+    c.agregar("regla", "DOES NOT APPLY (si nunca has tenido uno)", None)
+    c = campo("taxpayer_id", S, "Número de contribuyente de EUA", "U.S. Taxpayer ID Number")
+    c.agregar("regla", "DOES NOT APPLY (si nunca has tenido uno)", None)
 
-    # --- Domicilio
-    S = "Domicilio y contacto"
+    # --- Travel
+    S = "Travel · Información del viaje"
+    c = campo("proposito", S, "Propósito del viaje", "Purpose of Trip to the U.S.")
+    c.agregar("captura", "TEMP. BUSINESS OR PLEASURE VISITOR (B) · B1/B2", None)
+    campo("fecha_llegada", S, "Fecha estimada de llegada", "Intended Date of Arrival",
+          nota_faltante="Dato del viaje: lo decide y captura la persona.")
+    campo("duracion", S, "Duración de la estancia", "Intended Length of Stay in U.S.",
+          nota_faltante="Dato del viaje: lo decide y captura la persona.")
+    campo("domicilio_eua", S, "Domicilio donde se hospedará en EUA", "Address Where You Will Stay in the U.S.",
+          nota_faltante="Dato del viaje: lo decide y captura la persona.")
+
+    # --- Address and Phone
+    S = "Address and Phone · Domicilio y teléfono"
     c = campo("domicilio", S, "Domicilio particular", "Home Address", norm=norm_domicilio)
     c.agregar("ine", domicilio_texto(ine.get("domicilio")), fecha_de.get("ine"))
     c.agregar("sat", domicilio_texto(sat.get("domicilio_fiscal")), fecha_de.get("sat"))
@@ -219,38 +230,52 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
     campo("correo", S, "Correo electrónico", "Email Address",
           nota_faltante="Ningún sistema oficial guarda el correo. Lo captura la persona.")
 
-    # --- Trabajo actual
-    S = "Trabajo e ingresos"
+    # --- Passport
+    S = "Passport · Pasaporte"
+    c = campo("pasaporte_tipo", S, "Tipo de documento", "Passport/Travel Document Type")
+    c.agregar("sre", sre.get("tipo"), fecha_de.get("sre"))
+    c = campo("pasaporte_numero", S, "Número de pasaporte", "Passport/Travel Document Number")
+    c.agregar("sre", sre.get("numero_pasaporte"), fecha_de.get("sre"))
+    c.agregar("pasaporte", *doc("pasaporte", "numero_pasaporte"))
+    c = campo("pasaporte_pais", S, "País que lo expidió", "Country/Authority that Issued Passport")
+    if sre.get("numero_pasaporte"):
+        c.agregar("sre", "MEXICO", fecha_de.get("sre"))
+    c = campo("pasaporte_lugar", S, "Lugar de expedición", "Where was the Passport Issued? (City, State)")
+    c.agregar("sre", sre.get("lugar_emision"), fecha_de.get("sre"))
+    c = campo("pasaporte_emision", S, "Fecha de expedición", "Issuance Date")
+    c.agregar("sre", sre.get("fecha_emision"), fecha_de.get("sre"))
+    c.agregar("pasaporte", *doc("pasaporte", "fecha_emision"))
+    c = campo("pasaporte_vencimiento", S, "Fecha de vencimiento", "Expiration Date")
+    c.agregar("sre", sre.get("fecha_vencimiento"), fecha_de.get("sre"))
+    c.agregar("pasaporte", *doc("pasaporte", "fecha_vencimiento"))
+
+    # --- U.S. Contact
+    S = "U.S. Contact · Contacto en EUA"
+    campo("contacto_eua", S, "Persona u organización de contacto en EUA", "Contact Person or Organization in the U.S.",
+          nota_faltante="Puede ser el hotel donde te hospedas. Lo captura la persona.")
+
+    # --- Work / Education / Training
+    S = "Work / Education / Training · Trabajo"
     c = campo("ocupacion", S, "Ocupación principal", "Primary Occupation")
     c.agregar("sat", sat.get("actividad_economica"), fecha_de.get("sat"))
     c = campo("empleador", S, "Empleador actual", "Present Employer or School Name", norm=norm_empresa)
     c.agregar("imss", imss.get("empleador_actual"), fecha_de.get("imss"))
     c.agregar("constancia_laboral", *doc("constancia_laboral", "empleador"))
     c.agregar("historial_imss", *doc("historial_imss", "empleador"))
-    c = campo("empleador_domicilio", S, "Domicilio del empleador", "Employer Address", norm=norm_domicilio)
+    c = campo("empleador_domicilio", S, "Domicilio del empleador", "Address", norm=norm_domicilio)
     c.agregar("imss", imss.get("domicilio_empleador"), fecha_de.get("imss"))
-    c = campo("empleador_telefono", S, "Teléfono del empleador", "Employer Phone Number")
+    c = campo("empleador_telefono", S, "Teléfono del empleador", "Phone Number")
     c.agregar("constancia_laboral", *doc("constancia_laboral", "telefono_empleador"))
     c = campo("fecha_ingreso", S, "Fecha de ingreso", "Start Date")
     c.agregar("imss", imss.get("fecha_ingreso"), fecha_de.get("imss"))
     c.agregar("constancia_laboral", *doc("constancia_laboral", "fecha_ingreso"))
     c.agregar("historial_imss", *doc("historial_imss", "fecha_ingreso"))
-    c = campo("puesto", S, "Puesto y funciones", "Briefly describe your duties")
-    c.agregar("constancia_laboral", *doc("constancia_laboral", "puesto"))
-    c = campo("ingreso_mensual", S, "Ingreso mensual", "Monthly Income in Local Currency", norm=norm_dinero)
+    c = campo("ingreso_mensual", S, "Ingreso mensual", "Monthly Income in Local Currency (if employed)",
+              norm=norm_dinero)
     c.agregar("constancia_laboral", *doc("constancia_laboral", "salario_mensual"))
     c.agregar("estado_cuenta", *doc("estado_cuenta", "ingreso_mensual"))
-
-    # --- Viaje
-    S = "Información del viaje"
-    c = campo("proposito", S, "Propósito del viaje", "Purpose of Trip to the U.S.")
-    c.agregar("captura", "TURISMO / NEGOCIOS (B1/B2)", None)
-    campo("fecha_llegada", S, "Fecha estimada de llegada", "Intended Date of Arrival",
-          nota_faltante="Dato del viaje: lo decide y captura la persona.")
-    campo("duracion", S, "Duración de la estancia", "Intended Length of Stay in U.S.",
-          nota_faltante="Dato del viaje: lo decide y captura la persona.")
-    campo("domicilio_eua", S, "Domicilio donde se hospedará en EUA", "Address Where You Will Stay in the U.S.",
-          nota_faltante="Dato del viaje: lo decide y captura la persona.")
+    c = campo("puesto", S, "Puesto y funciones", "Briefly describe your duties")
+    c.agregar("constancia_laboral", *doc("constancia_laboral", "puesto"))
 
     resueltos = [c.resolver() for c in campos]
     alertas = _alertas(nombre_capturado, consultas, docs, resueltos, ren, sre, ine, hoy)

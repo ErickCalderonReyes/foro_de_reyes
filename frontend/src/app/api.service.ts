@@ -100,6 +100,7 @@ export const FUENTE_CORTA: Record<string, string> = {
   historial_imss: 'IMSS (doc.)',
   comprobante_domicilio: 'Comp. domicilio',
   captura: 'Captura',
+  regla: 'Regla DS-160',
   expediente: 'Expediente',
 };
 
