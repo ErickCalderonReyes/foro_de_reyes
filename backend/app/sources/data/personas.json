@@ -1,0 +1,195 @@
+{
+  "_nota": "Expedientes 100% ficticios para la demo. Ninguna persona, CURP, pasaporte, RFC ni empresa es real.",
+  "personas": [
+    {
+      "curp": "MERL900315MCHNSR08",
+      "etiqueta": "Persona A · expediente limpio",
+      "renapo": {
+        "curp": "MERL900315MCHNSR08",
+        "nombres": "LAURA GABRIELA",
+        "primer_apellido": "MENDOZA",
+        "segundo_apellido": "RIOS",
+        "sexo": "MUJER",
+        "fecha_nacimiento": "1990-03-15",
+        "entidad_nacimiento": "CHIHUAHUA",
+        "municipio_nacimiento": "CHIHUAHUA",
+        "pais_nacimiento": "MEXICO",
+        "nacionalidad": "MEXICANA",
+        "estatus_curp": "VIGENTE"
+      },
+      "sre": {
+        "numero_pasaporte": "G48213977",
+        "tipo": "ORDINARIO",
+        "nombres": "LAURA GABRIELA",
+        "apellidos": "MENDOZA RIOS",
+        "nacionalidad": "MEXICANA",
+        "fecha_emision": "2023-06-12",
+        "fecha_vencimiento": "2033-06-12",
+        "autoridad": "SECRETARIA DE RELACIONES EXTERIORES",
+        "lugar_emision": "CHIHUAHUA, CHIHUAHUA"
+      },
+      "ine": {
+        "clave_elector": "MNRSLR90031508M700",
+        "nombres": "LAURA GABRIELA",
+        "apellidos": "MENDOZA RIOS",
+        "fecha_nacimiento": "1990-03-15",
+        "sexo": "MUJER",
+        "vigencia": "2031",
+        "en_lista_nominal": true,
+        "domicilio": {
+          "calle": "C. RIO SAN PEDRO 2418",
+          "colonia": "COL. LAS GRANJAS",
+          "municipio": "CHIHUAHUA",
+          "estado": "CHIHUAHUA",
+          "cp": "31100"
+        }
+      },
+      "sat": {
+        "rfc": "MERL900315QK2",
+        "nombre": "LAURA GABRIELA MENDOZA RIOS",
+        "regimen": "SUELDOS Y SALARIOS E INGRESOS ASIMILADOS A SALARIOS",
+        "actividad_economica": "ASALARIADO",
+        "estatus_padron": "ACTIVO",
+        "domicilio_fiscal": {
+          "calle": "CALLE RIO SAN PEDRO 2418",
+          "colonia": "LAS GRANJAS",
+          "municipio": "CHIHUAHUA",
+          "estado": "CHIHUAHUA",
+          "cp": "31100"
+        }
+      },
+      "imss": {
+        "nss": "33139012345",
+        "empleador_actual": "TECNOLOGIAS DEL DESIERTO S.A. DE C.V.",
+        "registro_patronal": "B1234567108",
+        "domicilio_empleador": "AV. TECNOLOGICO 4510, COL. SANTO NINO, CHIHUAHUA, CHIH. 31200",
+        "fecha_ingreso": "2019-02-04",
+        "salario_diario_integrado": 1150.0,
+        "semanas_cotizadas": 512
+      },
+      "documentos_demo": [
+        {
+          "tipo": "constancia_laboral",
+          "titulo": "Constancia laboral (PDF)",
+          "fecha_documento": "2026-11-10",
+          "datos": {
+            "empleador": "Tecnologias del Desierto, S.A. de C.V.",
+            "puesto": "Analista de Calidad Sr.",
+            "fecha_ingreso": "2019-02-04",
+            "salario_mensual": "34,500 MXN",
+            "telefono_empleador": "614 410 2200"
+          }
+        },
+        {
+          "tipo": "estado_cuenta",
+          "titulo": "Estado de cuenta bancario oct-2026 (PDF)",
+          "fecha_documento": "2026-10-31",
+          "datos": {
+            "titular": "LAURA GABRIELA MENDOZA RIOS",
+            "ingreso_mensual": "34,500 MXN",
+            "saldo_promedio": "118,200 MXN"
+          }
+        },
+        {
+          "tipo": "pasaporte",
+          "titulo": "Pasaporte (foto)",
+          "fecha_documento": "2023-06-12",
+          "datos": {
+            "numero_pasaporte": "G48213977",
+            "fecha_vencimiento": "2033-06-12"
+          }
+        }
+      ]
+    },
+    {
+      "curp": "RUTC850722HCHZRR04",
+      "etiqueta": "Persona B · expediente con problemas",
+      "renapo": {
+        "curp": "RUTC850722HCHZRR04",
+        "nombres": "CARLOS ALBERTO",
+        "primer_apellido": "RUIZ",
+        "segundo_apellido": "TREVINO",
+        "sexo": "HOMBRE",
+        "fecha_nacimiento": "1985-07-22",
+        "entidad_nacimiento": "CHIHUAHUA",
+        "municipio_nacimiento": "CIUDAD JUAREZ",
+        "pais_nacimiento": "MEXICO",
+        "nacionalidad": "MEXICANA",
+        "estatus_curp": "VIGENTE"
+      },
+      "sre": {
+        "numero_pasaporte": "N07345128",
+        "tipo": "ORDINARIO",
+        "nombres": "CARLOS ALBERTO",
+        "apellidos": "RUIZ TREVINO",
+        "nacionalidad": "MEXICANA",
+        "fecha_emision": "2021-03-10",
+        "fecha_vencimiento": "2027-03-10",
+        "autoridad": "SECRETARIA DE RELACIONES EXTERIORES",
+        "lugar_emision": "CIUDAD JUAREZ, CHIHUAHUA"
+      },
+      "ine": {
+        "clave_elector": "RZTRCR85072208H400",
+        "nombres": "CARLOS ALBERTO",
+        "apellidos": "RUIZ TREVINO",
+        "fecha_nacimiento": "1985-07-22",
+        "sexo": "HOMBRE",
+        "vigencia": "2029",
+        "en_lista_nominal": true,
+        "domicilio": {
+          "calle": "C. PASEO DE LOS ALAMOS 731",
+          "colonia": "FRACC. PANAMERICANO",
+          "municipio": "CHIHUAHUA",
+          "estado": "CHIHUAHUA",
+          "cp": "31210"
+        }
+      },
+      "sat": {
+        "rfc": "RUTC850722HB9",
+        "nombre": "CARLOS ALBERTO RUIZ TREVINO",
+        "regimen": "SUELDOS Y SALARIOS E INGRESOS ASIMILADOS A SALARIOS",
+        "actividad_economica": "ASALARIADO",
+        "estatus_padron": "ACTIVO",
+        "domicilio_fiscal": {
+          "calle": "AV. DE LAS INDUSTRIAS 9802 INT. 14",
+          "colonia": "COMPLEJO INDUSTRIAL CHIHUAHUA",
+          "municipio": "CHIHUAHUA",
+          "estado": "CHIHUAHUA",
+          "cp": "31136"
+        }
+      },
+      "imss": {
+        "nss": "33088512345",
+        "empleador_actual": "MAQUILADORA DEL NORTE S.A. DE C.V.",
+        "registro_patronal": "C7654321109",
+        "domicilio_empleador": "BLVD. JUAN PABLO II 1200, CHIHUAHUA, CHIH. 31136",
+        "fecha_ingreso": "2024-08-19",
+        "salario_diario_integrado": 780.0,
+        "semanas_cotizadas": 640
+      },
+      "documentos_demo": [
+        {
+          "tipo": "constancia_laboral",
+          "titulo": "Constancia laboral (foto)",
+          "fecha_documento": "2026-09-02",
+          "datos": {
+            "empleador": "Grupo Industrial Sierra, S.A. de C.V.",
+            "puesto": "Supervisor de Produccion",
+            "fecha_ingreso": "2017-01-09",
+            "salario_mensual": "23,400 MXN",
+            "telefono_empleador": "614 300 1180"
+          }
+        },
+        {
+          "tipo": "pasaporte",
+          "titulo": "Pasaporte (foto)",
+          "fecha_documento": "2021-03-10",
+          "datos": {
+            "numero_pasaporte": "N07345128",
+            "fecha_vencimiento": "2027-03-10"
+          }
+        }
+      ]
+    }
+  ]
+}

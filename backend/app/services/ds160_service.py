@@ -1,0 +1,299 @@
+"""Motor de cruce: arma los campos del DS-160 a partir de los sistemas y documentos.
+
+Reglas:
+- Nunca inventa datos. Si ninguna fuente tiene el dato, el campo queda vacio y `faltante`.
+- `confirmado`: dos o mas fuentes coinciden.
+- `una_fuente`: solo una fuente lo tiene.
+- `conflicto`: las fuentes no coinciden (se muestra el valor de la fuente prioritaria y las demas).
+"""
+import re
+import unicodedata
+from datetime import date, datetime
+
+FUENTE_NOMBRE = {
+    "renapo": "RENAPO",
+    "sre": "SRE",
+    "ine": "INE",
+    "sat": "SAT",
+    "imss": "IMSS",
+    "constancia_laboral": "Constancia laboral",
+    "estado_cuenta": "Estado de cuenta",
+    "pasaporte": "Pasaporte (documento)",
+    "captura": "Captura",
+}
+
+STOP_EMPRESA = {"SA", "DE", "CV", "S", "A", "C", "V", "SAPI", "RL", "SC"}
+ABREV_DOMICILIO = {
+    "C": "CALLE", "AV": "AVENIDA", "COL": "COLONIA", "FRACC": "FRACCIONAMIENTO",
+    "BLVD": "BULEVAR", "INT": "INTERIOR", "NO": "", "NUM": "",
+}
+
+
+def _plano(texto: str) -> str:
+    t = unicodedata.normalize("NFKD", str(texto)).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^A-Za-z0-9 ]+", " ", t.upper())
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def norm_general(v: str) -> str:
+    return _plano(v)
+
+
+def norm_empresa(v: str) -> str:
+    return " ".join(w for w in _plano(v).split() if w not in STOP_EMPRESA)
+
+
+def norm_domicilio(v: str) -> str:
+    palabras = []
+    for w in _plano(v).split():
+        w = ABREV_DOMICILIO.get(w, w)
+        if w and w not in {"CALLE", "COLONIA", "FRACCIONAMIENTO"}:
+            palabras.append(w)
+    return " ".join(palabras)
+
+
+def norm_dinero(v: str) -> str:
+    return re.sub(r"[^0-9]", "", str(v).split(".")[0])
+
+
+def domicilio_texto(d: dict | None) -> str | None:
+    if not d:
+        return None
+    partes = [d.get("calle"), d.get("colonia"), d.get("municipio"), d.get("estado")]
+    texto = ", ".join(p for p in partes if p)
+    if d.get("cp"):
+        texto += f", C.P. {d['cp']}"
+    return texto
+
+
+def _fecha(v: str | None) -> date | None:
+    try:
+        return datetime.strptime(v, "%Y-%m-%d").date() if v else None
+    except ValueError:
+        return None
+
+
+class Campo:
+    def __init__(self, cid, seccion, etiqueta, etiqueta_ds160, norm=norm_general, nota_faltante=None):
+        self.cid, self.seccion, self.etiqueta, self.etiqueta_ds160 = cid, seccion, etiqueta, etiqueta_ds160
+        self.norm = norm
+        self.nota_faltante = nota_faltante
+        self.fuentes: list[dict] = []
+
+    def agregar(self, fuente: str, valor, fecha: str | None):
+        if valor in (None, "", []):
+            return
+        self.fuentes.append({
+            "fuente": fuente,
+            "fuente_nombre": FUENTE_NOMBRE.get(fuente, fuente),
+            "valor": str(valor),
+            "fecha": fecha,
+        })
+
+    def resolver(self) -> dict:
+        if not self.fuentes:
+            estado, valor, nota = "faltante", "", self.nota_faltante or "Ninguna fuente tiene este dato. Debe capturarlo la persona."
+        else:
+            valor = self.fuentes[0]["valor"]
+            distintos = {self.norm(f["valor"]) for f in self.fuentes}
+            if len(distintos) > 1:
+                estado = "conflicto"
+                nota = "Las fuentes no coinciden: " + "; ".join(
+                    f'{f["fuente_nombre"]}: {f["valor"]}' for f in self.fuentes)
+            elif len(self.fuentes) >= 2:
+                estado, nota = "confirmado", "Coinciden " + ", ".join(f["fuente_nombre"] for f in self.fuentes)
+            else:
+                estado, nota = "una_fuente", f'Solo aparece en {self.fuentes[0]["fuente_nombre"]}'
+        return {
+            "id": self.cid,
+            "seccion": self.seccion,
+            "etiqueta": self.etiqueta,
+            "etiqueta_ds160": self.etiqueta_ds160,
+            "valor": valor,
+            "estado": estado,
+            "fuentes": self.fuentes,
+            "nota": nota,
+        }
+
+
+def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict], documentos: list[dict],
+                    hoy: date | None = None) -> dict:
+    hoy = hoy or date.today()
+    datos = {k: (v.get("datos") or {}) for k, v in consultas.items()}
+    fecha_de = {k: v.get("consultado_en") for k, v in consultas.items()}
+    docs = {d["tipo"]: d for d in documentos}
+
+    def doc(tipo, clave):
+        d = docs.get(tipo)
+        return (d["datos"].get(clave), d.get("fecha_documento")) if d else (None, None)
+
+    ren, sre, ine, sat, imss = (datos.get(k, {}) for k in ("renapo", "sre", "ine", "sat", "imss"))
+    campos: list[Campo] = []
+
+    def campo(*args, **kw):
+        c = Campo(*args, **kw)
+        campos.append(c)
+        return c
+
+    # --- Datos personales
+    S = "Datos personales"
+    apellidos_ren = " ".join(x for x in [ren.get("primer_apellido"), ren.get("segundo_apellido")] if x)
+    c = campo("apellidos", S, "Apellidos", "Surnames")
+    c.agregar("renapo", apellidos_ren, fecha_de.get("renapo"))
+    c.agregar("sre", sre.get("apellidos"), fecha_de.get("sre"))
+    c.agregar("ine", ine.get("apellidos"), fecha_de.get("ine"))
+
+    c = campo("nombres", S, "Nombre(s)", "Given Names")
+    c.agregar("renapo", ren.get("nombres"), fecha_de.get("renapo"))
+    c.agregar("sre", sre.get("nombres"), fecha_de.get("sre"))
+    c.agregar("ine", ine.get("nombres"), fecha_de.get("ine"))
+
+    c = campo("sexo", S, "Sexo", "Sex")
+    c.agregar("renapo", ren.get("sexo"), fecha_de.get("renapo"))
+    c.agregar("ine", ine.get("sexo"), fecha_de.get("ine"))
+
+    c = campo("fecha_nacimiento", S, "Fecha de nacimiento", "Date of Birth")
+    c.agregar("renapo", ren.get("fecha_nacimiento"), fecha_de.get("renapo"))
+    c.agregar("ine", ine.get("fecha_nacimiento"), fecha_de.get("ine"))
+
+    c = campo("ciudad_nacimiento", S, "Ciudad de nacimiento", "City of Birth")
+    c.agregar("renapo", ren.get("municipio_nacimiento"), fecha_de.get("renapo"))
+    c = campo("estado_nacimiento", S, "Estado de nacimiento", "State/Province of Birth")
+    c.agregar("renapo", ren.get("entidad_nacimiento"), fecha_de.get("renapo"))
+    c = campo("pais_nacimiento", S, "País de nacimiento", "Country/Region of Birth")
+    c.agregar("renapo", ren.get("pais_nacimiento"), fecha_de.get("renapo"))
+
+    c = campo("nacionalidad", S, "Nacionalidad", "Country/Region of Origin (Nationality)")
+    c.agregar("renapo", ren.get("nacionalidad"), fecha_de.get("renapo"))
+    c.agregar("sre", sre.get("nacionalidad"), fecha_de.get("sre"))
+
+    c = campo("id_nacional", S, "Número de identificación nacional (CURP)", "National Identification Number")
+    c.agregar("renapo", ren.get("curp"), fecha_de.get("renapo"))
+
+    # --- Pasaporte
+    S = "Pasaporte"
+    c = campo("pasaporte_numero", S, "Número de pasaporte", "Passport/Travel Document Number")
+    c.agregar("sre", sre.get("numero_pasaporte"), fecha_de.get("sre"))
+    c.agregar("pasaporte", *doc("pasaporte", "numero_pasaporte"))
+    c = campo("pasaporte_tipo", S, "Tipo de documento", "Passport/Travel Document Type")
+    c.agregar("sre", sre.get("tipo"), fecha_de.get("sre"))
+    c = campo("pasaporte_autoridad", S, "Autoridad que lo expidió", "Issuing Authority")
+    c.agregar("sre", sre.get("autoridad"), fecha_de.get("sre"))
+    c = campo("pasaporte_lugar", S, "Lugar de expedición", "Where was the Passport Issued?")
+    c.agregar("sre", sre.get("lugar_emision"), fecha_de.get("sre"))
+    c = campo("pasaporte_emision", S, "Fecha de expedición", "Issuance Date")
+    c.agregar("sre", sre.get("fecha_emision"), fecha_de.get("sre"))
+    c = campo("pasaporte_vencimiento", S, "Fecha de vencimiento", "Expiration Date")
+    c.agregar("sre", sre.get("fecha_vencimiento"), fecha_de.get("sre"))
+    c.agregar("pasaporte", *doc("pasaporte", "fecha_vencimiento"))
+
+    # --- Domicilio
+    S = "Domicilio y contacto"
+    c = campo("domicilio", S, "Domicilio particular", "Home Address", norm=norm_domicilio)
+    c.agregar("ine", domicilio_texto(ine.get("domicilio")), fecha_de.get("ine"))
+    c.agregar("sat", domicilio_texto(sat.get("domicilio_fiscal")), fecha_de.get("sat"))
+    campo("telefono", S, "Teléfono principal", "Primary Phone Number",
+          nota_faltante="Ningún sistema oficial guarda el teléfono. Lo captura la persona.")
+    campo("correo", S, "Correo electrónico", "Email Address",
+          nota_faltante="Ningún sistema oficial guarda el correo. Lo captura la persona.")
+
+    # --- Trabajo actual
+    S = "Trabajo e ingresos"
+    c = campo("ocupacion", S, "Ocupación principal", "Primary Occupation")
+    c.agregar("sat", sat.get("actividad_economica"), fecha_de.get("sat"))
+    c = campo("empleador", S, "Empleador actual", "Present Employer or School Name", norm=norm_empresa)
+    c.agregar("imss", imss.get("empleador_actual"), fecha_de.get("imss"))
+    c.agregar("constancia_laboral", *doc("constancia_laboral", "empleador"))
+    c = campo("empleador_domicilio", S, "Domicilio del empleador", "Employer Address", norm=norm_domicilio)
+    c.agregar("imss", imss.get("domicilio_empleador"), fecha_de.get("imss"))
+    c = campo("empleador_telefono", S, "Teléfono del empleador", "Employer Phone Number")
+    c.agregar("constancia_laboral", *doc("constancia_laboral", "telefono_empleador"))
+    c = campo("fecha_ingreso", S, "Fecha de ingreso", "Start Date")
+    c.agregar("imss", imss.get("fecha_ingreso"), fecha_de.get("imss"))
+    c.agregar("constancia_laboral", *doc("constancia_laboral", "fecha_ingreso"))
+    c = campo("puesto", S, "Puesto y funciones", "Briefly describe your duties")
+    c.agregar("constancia_laboral", *doc("constancia_laboral", "puesto"))
+    c = campo("ingreso_mensual", S, "Ingreso mensual", "Monthly Income in Local Currency", norm=norm_dinero)
+    c.agregar("constancia_laboral", *doc("constancia_laboral", "salario_mensual"))
+    c.agregar("estado_cuenta", *doc("estado_cuenta", "ingreso_mensual"))
+
+    # --- Viaje
+    S = "Información del viaje"
+    c = campo("proposito", S, "Propósito del viaje", "Purpose of Trip to the U.S.")
+    c.agregar("captura", "TURISMO / NEGOCIOS (B1/B2)", None)
+    campo("fecha_llegada", S, "Fecha estimada de llegada", "Intended Date of Arrival",
+          nota_faltante="Dato del viaje: lo decide y captura la persona.")
+    campo("duracion", S, "Duración de la estancia", "Intended Length of Stay in U.S.",
+          nota_faltante="Dato del viaje: lo decide y captura la persona.")
+    campo("domicilio_eua", S, "Domicilio donde se hospedará en EUA", "Address Where You Will Stay in the U.S.",
+          nota_faltante="Dato del viaje: lo decide y captura la persona.")
+
+    resueltos = [c.resolver() for c in campos]
+    alertas = _alertas(nombre_capturado, consultas, docs, resueltos, ren, sre, ine, hoy)
+    return {"campos": resueltos, "alertas": alertas, "resumen_estados": _conteo(resueltos)}
+
+
+def _conteo(campos):
+    out = {"confirmado": 0, "una_fuente": 0, "conflicto": 0, "faltante": 0}
+    for c in campos:
+        out[c["estado"]] += 1
+    return out
+
+
+def _alertas(nombre_capturado, consultas, docs, campos, ren, sre, ine, hoy):
+    alertas = []
+
+    def add(aid, severidad, titulo, detalle, fuentes, campo_id=None):
+        alertas.append({"id": aid, "severidad": severidad, "titulo": titulo, "detalle": detalle,
+                        "fuentes": fuentes, "campo_id": campo_id, "revisada": False})
+
+    for clave, c in consultas.items():
+        if c.get("estatus") != "encontrado":
+            add(f"sin_registro_{clave}", "alta", f'{c.get("nombre", clave)} no tiene registro con esta CURP',
+                "Verifica que la CURP esté bien escrita. Sin este sistema faltarán datos del formulario.", [clave])
+
+    if ren:
+        nombre_ren = f'{ren.get("nombres", "")} {ren.get("primer_apellido", "")} {ren.get("segundo_apellido", "")}'
+        if nombre_capturado and norm_general(nombre_capturado) != norm_general(nombre_ren):
+            add("nombre_captura", "media", "El nombre capturado no coincide con RENAPO",
+                f'Capturado: "{nombre_capturado}". RENAPO: "{nombre_ren.strip()}". El DS-160 debe ir igual que el pasaporte.',
+                ["captura", "renapo"])
+
+    venc = _fecha(sre.get("fecha_vencimiento"))
+    if venc:
+        dias = (venc - hoy).days
+        if dias < 0:
+            add("pasaporte_vencido", "alta", "El pasaporte está vencido",
+                f"Venció el {venc.isoformat()}. Hay que renovarlo antes de llenar el DS-160.", ["sre"],
+                "pasaporte_vencimiento")
+        elif dias < 183:
+            add("pasaporte_por_vencer", "alta", "El pasaporte vence en menos de 6 meses",
+                f"Vence el {venc.isoformat()} (en {dias} días). Se recomienda renovarlo antes de la cita consular.",
+                ["sre"], "pasaporte_vencimiento")
+
+    vig = ine.get("vigencia")
+    if vig and str(vig).isdigit() and int(vig) < hoy.year:
+        add("ine_vencida", "media", "La credencial del INE no está vigente", f"Vigencia: {vig}.", ["ine"])
+
+    for c in campos:
+        if c["estado"] == "conflicto":
+            add(f"conflicto_{c['id']}", "alta" if c["id"] in {"empleador", "pasaporte_numero"} else "media",
+                f"{c['etiqueta']}: las fuentes no coinciden", c["nota"],
+                [f["fuente"] for f in c["fuentes"]], c["id"])
+
+    if "estado_cuenta" not in docs:
+        add("falta_comprobante_ingresos", "media", "Falta comprobante de ingresos",
+            "No hay estado de cuenta en el expediente. El consulado suele pedir prueba de solvencia económica.",
+            ["expediente"], "ingreso_mensual")
+    if "constancia_laboral" not in docs:
+        add("falta_constancia", "media", "Falta constancia laboral",
+            "No hay constancia laboral en el expediente para confirmar el empleo.", ["expediente"], "empleador")
+
+    faltan_viaje = [c["etiqueta"] for c in campos if c["estado"] == "faltante"]
+    if faltan_viaje:
+        add("faltantes_captura", "info", f"{len(faltan_viaje)} datos los debe capturar la persona",
+            "No están en ningún sistema ni documento: " + ", ".join(faltan_viaje) + ".", ["expediente"])
+
+    orden = {"alta": 0, "media": 1, "info": 2}
+    alertas.sort(key=lambda a: orden[a["severidad"]])
+    return alertas

@@ -1,0 +1,259 @@
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { ApiService, ESTADO_LABEL, FUENTE_CORTA, hora } from '../api.service';
+import { Campo, EstadoCampo, Expediente } from '../models';
+
+@Component({
+  selector: 'app-resultado',
+  imports: [RouterLink],
+  template: `
+    @if (exp(); as e) {
+      @if (e.analisis; as a) {
+        <section class="container">
+          <div class="head">
+            <div>
+              <p class="eyebrow">DS-160 prellenado · Visa B1/B2</p>
+              <h1>{{ e.nombre }}</h1>
+              <p class="mono muted">{{ e.curp }} · generado {{ hora(a.generado_en) }}</p>
+            </div>
+            <div class="actions no-print">
+              <a class="btn" [href]="api.exportUrl(e.id)">⬇ Word</a>
+              <button class="btn" (click)="imprimir()">⬇ PDF</button>
+              <a class="btn primary" [routerLink]="['/revision', e.id]">Revisar alertas →</a>
+            </div>
+          </div>
+
+          <div class="stats">
+            @for (s of estados; track s) {
+              <button class="stat no-print-btn" [class]="s" [class.activo]="filtro() === s" (click)="toggleFiltro(s)">
+                <strong>{{ a.resumen_estados[s] }}</strong>
+                <span>{{ ESTADO_LABEL[s] }}</span>
+              </button>
+            }
+            <div class="stat veredicto" [class.ok]="a.resumen.listo_para_enviar" [class.bad]="!a.resumen.listo_para_enviar">
+              <strong>{{ a.resumen.listo_para_enviar ? 'Sin alertas graves' : 'Requiere atención' }}</strong>
+              <span>{{ alertasPendientes() }} alerta(s) por revisar</span>
+            </div>
+          </div>
+
+          <div class="layout">
+            <div class="campos">
+              @if (filtro()) {
+                <p class="small">Mostrando solo: <span class="chip" [class]="filtro()!">{{ ESTADO_LABEL[filtro()!] }}</span>
+                  <button class="btn sm ghost" (click)="filtro.set(null)">Ver todos</button></p>
+              }
+              @for (sec of secciones(); track sec.nombre) {
+                <div class="card seccion">
+                  <h2>{{ sec.nombre }}</h2>
+                  @for (c of sec.campos; track c.id) {
+                    <div class="campo" [class]="c.estado" [id]="'campo-' + c.id">
+                      <div class="label">
+                        <div>{{ c.etiqueta }}</div>
+                        <div class="en">{{ c.etiqueta_ds160 }}</div>
+                      </div>
+                      <div class="valor">
+                        <div class="v">
+                          @if (c.valor) { {{ c.valor }} } @else { <span class="vacio">— vacío —</span> }
+                        </div>
+                        <div class="srcs">
+                          @for (f of c.fuentes; track $index) {
+                            <span class="badge-src" [title]="f.fuente_nombre + ': ' + f.valor + (f.fecha ? ' · ' + f.fecha : '')">
+                              {{ FUENTE_CORTA[f.fuente] || f.fuente_nombre }}
+                              @if (f.fecha) { <span class="muted">· {{ f.fecha.slice(0, 10) }}</span> }
+                            </span>
+                          }
+                        </div>
+                        @if (c.estado === 'conflicto' || c.estado === 'faltante') {
+                          <div class="nota">{{ c.nota }}</div>
+                        }
+                      </div>
+                      <div class="side">
+                        <span class="chip" [class]="c.estado">{{ ESTADO_LABEL[c.estado] }}</span>
+                        @if (c.valor) {
+                          <button class="btn sm no-print" (click)="copiar(c)">{{ copiado() === c.id ? '✓ Copiado' : 'Copiar' }}</button>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <aside class="panel">
+              <div class="card">
+                <h2>Alertas</h2>
+                @for (al of a.alertas; track al.id) {
+                  <div class="alerta" [class]="al.severidad" [class.revisada]="al.revisada">
+                    <div class="row">
+                      <span class="chip" [class]="al.severidad">{{ al.severidad }}</span>
+                      @if (al.revisada) { <span class="chip ok">revisada</span> }
+                    </div>
+                    <strong>{{ al.titulo }}</strong>
+                    <p class="small">{{ al.detalle }}</p>
+                    <div class="srcs">
+                      @for (f of al.fuentes; track f) { <span class="badge-src">{{ FUENTE_CORTA[f] || f }}</span> }
+                      @if (al.campo_id) { <a class="small no-print" [href]="'#campo-' + al.campo_id" (click)="ir($event, al.campo_id)">ver campo</a> }
+                    </div>
+                  </div>
+                } @empty {
+                  <p class="muted">Sin alertas.</p>
+                }
+              </div>
+
+              <div class="card">
+                <h2>Resumen</h2>
+                <p class="small">{{ a.resumen.resumen }}</p>
+                <ul class="small recs">
+                  @for (r of a.resumen.recomendaciones; track $index) { <li>{{ r }}</li> }
+                </ul>
+                <p class="muted small">
+                  {{ a.resumen.generado_por === 'Super Intelligence' ? 'Redactado con Super Intelligence' : 'Resumen automático (modo respaldo)' }}
+                </p>
+              </div>
+
+              <div class="card">
+                <h2>Documentos leídos</h2>
+                @for (d of a.documentos; track $index) {
+                  <div class="doc">
+                    <strong class="small">{{ d.titulo }}</strong>
+                    <div class="muted small">{{ d.leido_con || 'expediente' }}{{ d.fecha_documento ? ' · ' + d.fecha_documento : '' }}</div>
+                  </div>
+                } @empty { <p class="muted small">Sin documentos.</p> }
+              </div>
+
+              <p class="disclaimer">
+                Borrador para revisión. Ningún dato fue inventado: lo que está vacío no aparece en ninguna fuente.
+                Tú capturas y envías el DS-160 en el portal oficial.
+              </p>
+            </aside>
+          </div>
+        </section>
+      } @else {
+        <section class="container"><p>Este expediente aún no tiene análisis. <a [routerLink]="['/consulta', e.id]">Correr consulta</a></p></section>
+      }
+    } @else if (error()) {
+      <section class="container"><p class="err">{{ error() }}</p><a routerLink="/">Volver</a></section>
+    } @else {
+      <section class="container"><span class="spinner"></span></section>
+    }
+  `,
+  styles: `
+    .head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 24px 0 16px; flex-wrap: wrap; }
+    .eyebrow { color: var(--brand-2); font-weight: 700; text-transform: uppercase; font-size: .78rem; letter-spacing: .08em; margin: 0; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr) 1.6fr; gap: 10px; margin-bottom: 18px; }
+    @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; text-align: left; font: inherit; cursor: pointer; color: var(--ink); }
+    .stat strong { font-size: 1.5rem; }
+    .stat span { font-size: .8rem; color: var(--ink-2); }
+    .stat.confirmado strong { color: var(--ok); }
+    .stat.una_fuente strong { color: var(--brand); }
+    .stat.conflicto strong { color: var(--bad); }
+    .stat.faltante strong { color: var(--warn); }
+    .stat.activo { border-color: var(--brand-2); box-shadow: 0 0 0 2px var(--brand-soft); }
+    .veredicto { cursor: default; }
+    .veredicto strong { font-size: 1.1rem; }
+    .veredicto.ok { background: var(--ok-soft); border-color: transparent; }
+    .veredicto.ok strong { color: var(--ok); }
+    .veredicto.bad { background: var(--bad-soft); border-color: transparent; }
+    .veredicto.bad strong { color: var(--bad); }
+    .layout { display: grid; grid-template-columns: 1fr 360px; gap: 18px; align-items: start; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    .campos { display: flex; flex-direction: column; gap: 16px; }
+    .seccion { padding: 16px 18px; }
+    .campo { display: grid; grid-template-columns: 210px 1fr auto; gap: 14px; padding: 12px 0 12px 10px; border-top: 1px solid var(--line); border-left: 3px solid transparent; }
+    .campo.conflicto { border-left-color: var(--bad); background: linear-gradient(90deg, var(--bad-soft), transparent 40%); }
+    .campo.faltante { border-left-color: var(--warn); }
+    .campo.confirmado { border-left-color: var(--ok); }
+    .campo.una_fuente { border-left-color: var(--brand-soft); }
+    .label { font-weight: 600; font-size: .9rem; }
+    .en { font-weight: 400; font-size: .75rem; color: var(--muted); }
+    .v { font-size: .95rem; word-break: break-word; }
+    .vacio { color: var(--muted); font-style: italic; }
+    .srcs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; align-items: center; }
+    .nota { font-size: .8rem; color: var(--ink-2); margin-top: 5px; }
+    .side { display: flex; flex-direction: column; align-items: end; gap: 6px; }
+    .panel { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 80px; max-height: calc(100vh - 100px); overflow: auto; }
+    @media (max-width: 980px) { .panel { position: static; max-height: none; } }
+    .alerta { padding: 10px 0 10px 10px; border-top: 1px solid var(--line); border-left: 3px solid var(--line); }
+    .alerta.alta { border-left-color: var(--bad); }
+    .alerta.media { border-left-color: var(--warn); }
+    .alerta.revisada { opacity: .6; }
+    .alerta .row { display: flex; gap: 6px; margin-bottom: 4px; }
+    .alerta p { margin: 4px 0; color: var(--ink-2); }
+    .recs { padding-left: 18px; color: var(--ink-2); }
+    .doc { padding: 6px 0; border-top: 1px solid var(--line); }
+    .err { color: var(--bad); }
+    @media print {
+      .layout { grid-template-columns: 1fr; }
+      .panel { position: static; max-height: none; }
+      .stat { cursor: default; }
+    }
+  `,
+})
+export class Resultado implements OnInit {
+  protected api = inject(ApiService);
+  protected readonly ESTADO_LABEL = ESTADO_LABEL;
+  protected readonly FUENTE_CORTA = FUENTE_CORTA;
+  protected readonly hora = hora;
+  protected readonly estados: EstadoCampo[] = ['confirmado', 'una_fuente', 'conflicto', 'faltante'];
+
+  readonly id = input.required<string>();
+  readonly exp = signal<Expediente | null>(null);
+  readonly error = signal('');
+  readonly filtro = signal<EstadoCampo | null>(null);
+  readonly copiado = signal<string | null>(null);
+
+  readonly secciones = computed(() => {
+    const a = this.exp()?.analisis;
+    if (!a) return [];
+    const f = this.filtro();
+    const out: { nombre: string; campos: Campo[] }[] = [];
+    for (const c of a.campos) {
+      if (f && c.estado !== f) continue;
+      let s = out.find((x) => x.nombre === c.seccion);
+      if (!s) out.push((s = { nombre: c.seccion, campos: [] }));
+      s.campos.push(c);
+    }
+    return out;
+  });
+
+  readonly alertasPendientes = computed(() => this.exp()?.analisis?.alertas.filter((a) => !a.revisada).length ?? 0);
+
+  async ngOnInit() {
+    try {
+      this.exp.set(await this.api.expediente(this.id()));
+    } catch {
+      this.error.set('No se encontró el expediente. Si reiniciaste el backend, vuelve a capturarlo.');
+    }
+  }
+
+  toggleFiltro(s: EstadoCampo) {
+    this.filtro.set(this.filtro() === s ? null : s);
+  }
+
+  async copiar(c: Campo) {
+    try {
+      await navigator.clipboard.writeText(c.valor);
+    } catch {
+      const t = document.createElement('textarea');
+      t.value = c.valor;
+      document.body.appendChild(t);
+      t.select();
+      document.execCommand('copy');
+      t.remove();
+    }
+    this.copiado.set(c.id);
+    setTimeout(() => this.copiado() === c.id && this.copiado.set(null), 1500);
+  }
+
+  ir(ev: Event, campoId: string) {
+    ev.preventDefault();
+    this.filtro.set(null);
+    setTimeout(() => document.getElementById('campo-' + campoId)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+
+  imprimir() {
+    window.print();
+  }
+}
