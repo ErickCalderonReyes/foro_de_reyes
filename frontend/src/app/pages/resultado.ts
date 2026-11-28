@@ -83,6 +83,7 @@ import { Campo, EstadoCampo, Expediente } from '../models';
             <aside class="panel">
               <div class="card">
                 <h2>Alertas</h2>
+                @if (aviso()) { <p class="aviso-subida small">{{ aviso() }}</p> }
                 @for (al of a.alertas; track al.id) {
                   <div class="alerta" [class]="al.severidad" [class.revisada]="al.revisada">
                     <div class="row">
@@ -95,6 +96,19 @@ import { Campo, EstadoCampo, Expediente } from '../models';
                       @for (f of al.fuentes; track f) { <span class="badge-src">{{ FUENTE_CORTA[f] || f }}</span> }
                       @if (al.campo_id) { <a class="small no-print" [href]="'#campo-' + al.campo_id" (click)="ir($event, al.campo_id)">ver campo</a> }
                     </div>
+                    @if (al.enlace || al.documento_sugerido) {
+                      <div class="resolver no-print">
+                        @if (al.enlace) {
+                          <a class="oficial" [href]="al.enlace.url" target="_blank" rel="noopener noreferrer">↗ {{ al.enlace.texto }}</a>
+                        }
+                        @if (al.documento_sugerido) {
+                          <label class="btn sm subir" [class.cargando]="subiendo() === al.id">
+                            <input type="file" accept="image/*,application/pdf" (change)="subir(al.id, $event)" [disabled]="!!subiendo()" />
+                            @if (subiendo() === al.id) { <span class="spinner"></span> Leyendo y recalculando… } @else { ⬆ Subir: {{ al.documento_sugerido }} }
+                          </label>
+                        }
+                      </div>
+                    }
                   </div>
                 } @empty {
                   <p class="muted">Sin alertas.</p>
@@ -186,6 +200,12 @@ import { Campo, EstadoCampo, Expediente } from '../models';
     .alerta .row { display: flex; gap: 6px; margin-bottom: 4px; }
     .alerta p { margin: 4px 0; color: var(--ink-2); }
     .recs { padding-left: 18px; color: var(--ink-2); }
+    .resolver { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; align-items: flex-start; }
+    .oficial { font-size: .8rem; font-weight: 600; color: var(--brand); text-decoration: none; }
+    .oficial:hover { text-decoration: underline; }
+    .subir { white-space: normal; text-align: left; }
+    .subir input { display: none; }
+    .aviso-subida { background: var(--brand-soft); color: var(--brand); border-radius: 8px; padding: 8px 10px; font-weight: 600; }
     .redactando { display: flex; gap: 8px; align-items: center; color: var(--brand); font-weight: 600; }
     .doc { padding: 6px 0; border-top: 1px solid var(--line); }
     .err { color: var(--bad); }
@@ -208,6 +228,8 @@ export class Resultado implements OnInit {
   readonly error = signal('');
   readonly filtro = signal<EstadoCampo | null>(null);
   readonly copiado = signal<string | null>(null);
+  readonly subiendo = signal<string | null>(null);
+  readonly aviso = signal('');
 
   readonly secciones = computed(() => {
     const a = this.exp()?.analisis;
@@ -268,6 +290,30 @@ export class Resultado implements OnInit {
     }
     this.copiado.set(c.id);
     setTimeout(() => this.copiado() === c.id && this.copiado.set(null), 1500);
+  }
+
+  /** Sube el documento que resuelve una alerta, lo lee con Super Intelligence y recalcula el DS-160. */
+  async subir(alertaId: string, ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const archivo = input.files?.[0];
+    if (!archivo) return;
+    this.subiendo.set(alertaId);
+    this.aviso.set('');
+    try {
+      const r = await this.api.subirDocumentos(this.id(), [archivo]);
+      if (!r.leidos.length) {
+        this.aviso.set('No se pudo leer el documento. Revisa que sea una foto o PDF legible.');
+        return;
+      }
+      this.exp.set(await this.api.analizar(this.id()));
+      this.aviso.set(`Se leyó "${archivo.name}" y se recalculó el DS-160.`);
+      this.esperarResumen();
+    } catch {
+      this.aviso.set('No se pudo subir el documento.');
+    } finally {
+      this.subiendo.set(null);
+      input.value = '';
+    }
   }
 
   ir(ev: Event, campoId: string) {

@@ -31,7 +31,7 @@ def _cliente():
 
 
 class DatosDocumento(BaseModel):
-    tipo: Literal["constancia_laboral", "historial_imss", "estado_cuenta", "comprobante_domicilio",
+    tipo: Literal["constancia_laboral", "historial_imss", "estado_cuenta", "comprobante_domicilio", "constancia_fiscal",
                   "pasaporte", "curp", "ine", "otro"]
     fecha_documento: str = Field("", description="Fecha de emisión del documento, AAAA-MM-DD")
     titular: str = Field("", description="Nombre completo del titular tal como aparece")
@@ -63,7 +63,7 @@ PROMPT_DOCUMENTO = (
     "Eres el lector de documentos de un asistente que prepara el formulario DS-160 de visa B1/B2. "
     "Lee el documento adjunto y clasifícalo: constancia_laboral (carta del empleador), historial_imss "
     "(constancia de semanas cotizadas), estado_cuenta (bancario), comprobante_domicilio (luz, agua, teléfono), "
-    "pasaporte, curp (constancia de CURP), ine u otro. "
+    "constancia_fiscal (Constancia de Situación Fiscal del SAT), pasaporte, curp (constancia de CURP), ine u otro. "
     "Extrae solo los datos que aparecen escritos en el documento. Si un dato no aparece o no se lee con claridad, "
     "déjalo como cadena vacía. Nunca adivines ni completes datos. Escribe las fechas como AAAA-MM-DD, las cantidades "
     "con su moneda (por ejemplo '23,400 MXN') y los estados con su nombre completo, sin abreviar."

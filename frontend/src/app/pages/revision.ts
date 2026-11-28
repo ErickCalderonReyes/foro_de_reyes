@@ -23,7 +23,8 @@ import { Alerta, Expediente } from '../models';
             <h2>✓ Solicitud lista</h2>
             <p>Todas las alertas fueron revisadas. Ya puedes copiar las respuestas al portal oficial del DS-160 y enviarlo tú.</p>
             <div class="row">
-              <a class="btn primary" [href]="api.exportUrl(e.id)">⬇ Descargar Word</a>
+              <a class="btn primary" href="https://ceac.state.gov/genniv/" target="_blank" rel="noopener noreferrer">↗ Ir al portal oficial del DS-160</a>
+              <a class="btn" [href]="api.exportUrl(e.id)">⬇ Descargar Word</a>
               <a class="btn" [routerLink]="['/resultado', e.id]">Ver respuestas para copiar</a>
               <a class="btn" [routerLink]="['/entrevista', e.id]">🎙️ Ensayar entrevista</a>
               <a class="btn ghost" routerLink="/">Nuevo expediente</a>
@@ -46,6 +47,9 @@ import { Alerta, Expediente } from '../models';
                 </div>
                 <p class="small">{{ al.detalle }}</p>
                 <div class="srcs">@for (f of al.fuentes; track f) { <span class="badge-src">{{ FUENTE_CORTA[f] || f }}</span> }</div>
+                @if (al.enlace) {
+                  <a class="oficial" [href]="al.enlace.url" target="_blank" rel="noopener noreferrer" (click)="$event.stopPropagation()">↗ {{ al.enlace.texto }}</a>
+                }
               </div>
             </label>
           } @empty {
@@ -82,6 +86,7 @@ import { Alerta, Expediente } from '../models';
     .srcs { display: flex; gap: 5px; flex-wrap: wrap; }
     .big { width: 100%; justify-content: center; padding: 13px; margin-top: 12px; }
     .err { color: var(--bad); }
+    .oficial { display: inline-block; margin-top: 6px; font-size: .8rem; font-weight: 600; color: var(--brand); text-decoration: none; }
   `,
 })
 export class Revision implements OnInit {

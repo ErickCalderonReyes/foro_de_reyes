@@ -24,6 +24,8 @@ FUENTE_NOMBRE = {
     "curp": "Constancia CURP",
     "historial_imss": "Historial IMSS (documento)",
     "comprobante_domicilio": "Comprobante de domicilio",
+    "constancia_fiscal": "Constancia fiscal (documento)",
+    "ine": "INE (documento)",
     "captura": "Captura",
 }
 
@@ -211,7 +213,7 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
     c = campo("domicilio", S, "Domicilio particular", "Home Address", norm=norm_domicilio)
     c.agregar("ine", domicilio_texto(ine.get("domicilio")), fecha_de.get("ine"))
     c.agregar("sat", domicilio_texto(sat.get("domicilio_fiscal")), fecha_de.get("sat"))
-    de_docs(c, "domicilio", "comprobante_domicilio", "estado_cuenta")
+    de_docs(c, "domicilio", "comprobante_domicilio", "estado_cuenta", "constancia_fiscal", "ine")
     campo("telefono", S, "Teléfono principal", "Primary Phone Number",
           nota_faltante="Ningún sistema oficial guarda el teléfono. Lo captura la persona.")
     campo("correo", S, "Correo electrónico", "Email Address",
@@ -262,6 +264,8 @@ def _conteo(campos):
     return out
 
 
+# Documento que cubre a cada sistema cuando este no tiene registro
+COBERTURA = {"renapo": "curp", "sre": "pasaporte", "ine": "ine", "sat": "constancia_fiscal", "imss": "historial_imss"}
 CONFLICTO_ENLACE = {"domicilio": "comprobante_domicilio", "empleador": "imss", "fecha_ingreso": "imss"}
 
 
@@ -275,7 +279,7 @@ def _alertas(nombre_capturado, consultas, docs, campos, ren, sre, ine, hoy):
                         "documento_sugerido": enlaces.DOCUMENTO_SUGERIDO.get(documento_de) if documento_de else None})
 
     for clave, c in consultas.items():
-        if c.get("estatus") != "encontrado":
+        if c.get("estatus") != "encontrado" and COBERTURA.get(clave) not in docs:
             add(f"sin_registro_{clave}", "alta", f'{c.get("nombre", clave)} no tiene registro con esta CURP',
                 "Verifica que la CURP esté bien escrita. Si no aparece, descarga el documento en el sitio oficial "
                 "y súbelo aquí para completar los datos.", [clave], enlace_de=clave, documento_de=clave)

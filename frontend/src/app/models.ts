@@ -57,6 +57,8 @@ export interface Alerta {
   fuentes: string[];
   campo_id: string | null;
   revisada: boolean;
+  enlace?: { texto: string; url: string } | null;
+  documento_sugerido?: string | null;
 }
 
 export interface Documento {
