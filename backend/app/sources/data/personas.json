@@ -190,6 +190,74 @@
           }
         }
       ]
+    },
+    {
+      "curp": "MOCA920514HCHNRR04",
+      "etiqueta": "Persona C · expediente con documentos",
+      "renapo": {
+        "curp": "MOCA920514HCHNRR04",
+        "nombres": "ALEJANDRO",
+        "primer_apellido": "MONTOYA",
+        "segundo_apellido": "CARDENAS",
+        "sexo": "HOMBRE",
+        "fecha_nacimiento": "1992-05-14",
+        "entidad_nacimiento": "CHIHUAHUA",
+        "municipio_nacimiento": "CHIHUAHUA",
+        "pais_nacimiento": "MEXICO",
+        "nacionalidad": "MEXICANA",
+        "estatus_curp": "VIGENTE"
+      },
+      "sre": {
+        "numero_pasaporte": "G48291045",
+        "tipo": "ORDINARIO",
+        "nombres": "ALEJANDRO",
+        "apellidos": "MONTOYA CARDENAS",
+        "nacionalidad": "MEXICANA",
+        "fecha_emision": "2023-08-10",
+        "fecha_vencimiento": "2033-08-10",
+        "autoridad": "SECRETARIA DE RELACIONES EXTERIORES",
+        "lugar_emision": "CHIHUAHUA, CHIHUAHUA"
+      },
+      "ine": {
+        "clave_elector": "MNCRAL92051408H500",
+        "nombres": "ALEJANDRO",
+        "apellidos": "MONTOYA CARDENAS",
+        "fecha_nacimiento": "1992-05-14",
+        "sexo": "HOMBRE",
+        "vigencia": "2032",
+        "en_lista_nominal": true,
+        "domicilio": {
+          "calle": "AV. MIRADOR 4512",
+          "colonia": "COL. RESIDENCIAL CAMPESTRE",
+          "municipio": "CHIHUAHUA",
+          "estado": "CHIHUAHUA",
+          "cp": "31213"
+        }
+      },
+      "sat": {
+        "rfc": "MOCA9205147K2",
+        "nombre": "ALEJANDRO MONTOYA CARDENAS",
+        "regimen": "SUELDOS Y SALARIOS E INGRESOS ASIMILADOS A SALARIOS",
+        "actividad_economica": "ASALARIADO",
+        "estatus_padron": "ACTIVO",
+        "domicilio_fiscal": {
+          "calle": "AVENIDA MIRADOR 4512",
+          "colonia": "RESIDENCIAL CAMPESTRE",
+          "municipio": "CHIHUAHUA",
+          "estado": "CHIHUAHUA",
+          "cp": "31213"
+        }
+      },
+      "imss": {
+        "nss": "18129245819",
+        "empleador_actual": "MANUFACTURAS AEROESPACIALES DEL NORTE S.A. DE C.V.",
+        "registro_patronal": "A8049218104",
+        "domicilio_empleador": null,
+        "fecha_ingreso": "2021-03-15",
+        "salario_diario_integrado": 1450.0,
+        "semanas_cotizadas": 412
+      },
+      "documentos_demo": []
     }
   ]
 }

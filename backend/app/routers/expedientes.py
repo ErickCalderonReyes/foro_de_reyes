@@ -62,19 +62,25 @@ async def consultar_sistema(eid: str, sistema: str):
 @router.post("/expedientes/{eid}/documentos")
 async def subir_documentos(eid: str, archivos: list[UploadFile]):
     exp = _exp(eid)
-    leidos, no_leidos = [], []
+    leidos, no_leidos, pendientes = [], [], []
     for a in archivos:
         contenido = await a.read()
         if len(contenido) > MAX_ARCHIVO:
             no_leidos.append({"archivo": a.filename, "motivo": "Archivo mayor a 15 MB"})
             continue
-        doc = await asyncio.to_thread(si_service.leer_documento, contenido, a.content_type or "",
-                                      a.filename or "documento")
+        pendientes.append((a.filename or "documento", contenido, a.content_type or ""))
+
+    # Todos los documentos se leen en paralelo con Super Intelligence
+    resultados = await asyncio.gather(*[
+        asyncio.to_thread(si_service.leer_documento, contenido, tipo, nombre)
+        for nombre, contenido, tipo in pendientes
+    ])
+    for (nombre, _, _), doc in zip(pendientes, resultados):
         if doc:
             exp["documentos"].append(doc)
             leidos.append(doc)
         else:
-            no_leidos.append({"archivo": a.filename,
+            no_leidos.append({"archivo": nombre,
                               "motivo": "No se pudo leer (sin conexión a Super Intelligence o formato no soportado)"})
     return {"leidos": leidos, "no_leidos": no_leidos}
 

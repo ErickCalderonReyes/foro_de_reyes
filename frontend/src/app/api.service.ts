@@ -96,6 +96,9 @@ export const FUENTE_CORTA: Record<string, string> = {
   constancia_laboral: 'Constancia',
   estado_cuenta: 'Edo. cuenta',
   pasaporte: 'Pasaporte',
+  curp: 'CURP (doc.)',
+  historial_imss: 'IMSS (doc.)',
+  comprobante_domicilio: 'Comp. domicilio',
   captura: 'Captura',
   expediente: 'Expediente',
 };
