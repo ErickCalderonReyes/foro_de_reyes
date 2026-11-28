@@ -74,14 +74,21 @@ const EVAL_LABEL: Record<string, string> = { bien: 'Bien', mejorable: 'Mejorable
 
               @if (fase() === 'respondiendo' || fase() === 'evaluando') {
                 <div class="respuesta">
-                  <textarea [(ngModel)]="respuesta" rows="3" placeholder="Tu respuesta…" [disabled]="fase() === 'evaluando'"></textarea>
+                  @if (escuchando()) {
+                    <div class="en-vivo"><span class="punto"></span> Escuchando… lo que dices aparece aquí en tiempo real</div>
+                  }
+                  <textarea [ngModel]="respuesta()" (ngModelChange)="respuesta.set($event)" rows="3" placeholder="Tu respuesta…"
+                            [class.dictando]="escuchando()" [disabled]="fase() === 'evaluando'"></textarea>
+                  @if (escuchando() && provisional()) {
+                    <p class="provisional">… {{ provisional() }}</p>
+                  }
                   <div class="row">
                     @if (hayMicro) {
                       <button class="btn" [class.grabando]="escuchando()" (click)="toggleMicro()" [disabled]="fase() === 'evaluando'">
                         {{ escuchando() ? '⏹ Detener' : '🎤 Responder con voz' }}
                       </button>
                     }
-                    <button class="btn primary" (click)="enviar()" [disabled]="!respuesta.trim() || fase() === 'evaluando'">
+                    <button class="btn primary" (click)="enviar()" [disabled]="!respuesta().trim() || fase() === 'evaluando'">
                       @if (fase() === 'evaluando') { <span class="spinner"></span> Evaluando… } @else { Enviar respuesta }
                     </button>
                   </div>
@@ -145,6 +152,10 @@ const EVAL_LABEL: Record<string, string> = { bien: 'Bien', mejorable: 'Mejorable
     .quien { font-size: .75rem; font-weight: 700; color: var(--brand); text-transform: uppercase; letter-spacing: .08em; }
     .texto { font-size: 1.15rem; font-weight: 600; margin: 4px 0 8px; font-family: 'Plus Jakarta Sans', sans-serif; }
     .respuesta { margin-top: 18px; }
+    .en-vivo { display: flex; align-items: center; gap: 8px; color: var(--bad); font-weight: 600; font-size: .85rem; margin-bottom: 6px; }
+    .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); animation: pulso 1s infinite; }
+    textarea.dictando { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+    .provisional { color: var(--muted); font-style: italic; font-size: .85rem; margin: -4px 0 8px; }
     textarea { width: 100%; padding: 12px 14px; border: 1px solid #d6ddd8; border-radius: 10px; font: inherit; resize: vertical; margin-bottom: 10px; background: #fff; color: var(--ink); }
     .grabando { border-color: var(--bad); color: var(--bad); animation: pulso 1s infinite; }
     .retro { margin-top: 18px; padding: 16px; border-radius: 12px; border-left: 4px solid var(--ok); background: var(--ok-soft); }
@@ -176,7 +187,9 @@ export class Entrevista implements OnInit, OnDestroy {
   readonly escuchando = signal(false);
   readonly motorVoz = signal('navegador');
   readonly error = signal('');
-  respuesta = '';
+  readonly respuesta = signal('');
+  /** Texto que el reconocimiento de voz aún no confirma (se muestra en gris mientras hablas) */
+  readonly provisional = signal('');
 
   readonly actual = computed(() => this.preguntas()[this.indice()]);
   readonly ultima = computed(() => this.turnos().at(-1));
@@ -223,7 +236,8 @@ export class Entrevista implements OnInit, OnDestroy {
   }
 
   private async preguntar() {
-    this.respuesta = '';
+    this.respuesta.set('');
+    this.provisional.set('');
     await this.decir(this.actual().pregunta);
   }
 
@@ -273,13 +287,23 @@ export class Entrevista implements OnInit, OnDestroy {
     rec.lang = 'es-MX';
     rec.interimResults = true;
     rec.continuous = true;
-    const base = this.respuesta ? this.respuesta.trim() + ' ' : '';
+    const base = this.respuesta() ? this.respuesta().trim() + ' ' : '';
     rec.onresult = (ev: any) => {
-      let texto = '';
-      for (let i = 0; i < ev.results.length; i++) texto += ev.results[i][0].transcript;
-      this.respuesta = base + texto;
+      // Los signals hacen que la transcripción se pinte en vivo (la app no usa zone.js)
+      let final = '';
+      let interino = '';
+      for (let i = 0; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) final += t;
+        else interino += t;
+      }
+      this.respuesta.set((base + final + interino).trimStart());
+      this.provisional.set(interino);
     };
-    rec.onend = () => this.escuchando.set(false);
+    rec.onend = () => {
+      this.escuchando.set(false);
+      this.provisional.set('');
+    };
     rec.onerror = () => this.escuchando.set(false);
     this.reconocimiento = rec;
     this.escuchando.set(true);
@@ -287,7 +311,7 @@ export class Entrevista implements OnInit, OnDestroy {
   }
 
   async enviar() {
-    const texto = this.respuesta.trim();
+    const texto = this.respuesta().trim();
     if (!texto) return;
     this.reconocimiento?.stop();
     this.fase.set('evaluando');
