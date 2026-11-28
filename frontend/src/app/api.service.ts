@@ -3,7 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { Alerta, Consulta, Documento, Expediente, Health, PersonaDemo, PreguntaEntrevista, Retro } from './models';
 
-export const API_URL = 'http://localhost:8000/api';
+// En desarrollo (ng serve en 4200) el backend vive en 8000; publicado, el backend sirve la app en el mismo origen
+export const API_URL = location.port === '4200' ? 'http://localhost:8000/api' : '/api';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {

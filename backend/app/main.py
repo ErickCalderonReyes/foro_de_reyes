@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -6,6 +7,7 @@ load_dotenv()
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import FileResponse  # noqa: E402
 
 from .routers import entrevista, expedientes, health  # noqa: E402
 
@@ -23,3 +25,13 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(expedientes.router)
 app.include_router(entrevista.router)
+
+# Si existe el build del frontend, el backend lo sirve en el mismo origen (para publicar con un solo enlace)
+FRONT = Path(__file__).resolve().parents[2] / "frontend" / "dist" / "frontend" / "browser"
+if FRONT.is_dir():
+    @app.get("/{ruta:path}", include_in_schema=False)
+    def spa(ruta: str):
+        archivo = (FRONT / ruta).resolve()
+        if ruta and archivo.is_file() and FRONT.resolve() in archivo.parents:
+            return FileResponse(archivo)
+        return FileResponse(FRONT / "index.html")
