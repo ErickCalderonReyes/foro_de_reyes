@@ -254,6 +254,16 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
 
     resueltos = [c.resolver() for c in campos]
     alertas = _alertas(nombre_capturado, consultas, docs, resueltos, ren, sre, ine, hoy)
+    for d in documentos:
+        curp_doc = norm_general((d.get("datos") or {}).get("curp", "")).replace(" ", "")
+        if curp_doc and curp_doc != curp.strip().upper():
+            alertas.insert(0, {
+                "id": f"documento_ajeno_{d['tipo']}", "severidad": "alta",
+                "titulo": f'"{d.get("titulo", d["tipo"])}" es de otra CURP',
+                "detalle": f"El documento trae la CURP {curp_doc} y el expediente es de {curp.strip().upper()}. "
+                           "Revisa que sea el documento correcto.",
+                "fuentes": [d["tipo"]], "campo_id": None, "revisada": False, "enlace": None,
+                "documento_sugerido": None})
     return {"campos": resueltos, "alertas": alertas, "resumen_estados": _conteo(resueltos)}
 
 
