@@ -258,6 +258,52 @@
         "semanas_cotizadas": 412
       },
       "documentos_demo": []
+    },
+    {
+      "curp": "TOVM950822MCHRGR03",
+      "etiqueta": "Persona D · expediente incompleto",
+      "renapo": {
+        "curp": "TOVM950822MCHRGR03",
+        "nombres": "MARIANA SOFIA",
+        "primer_apellido": "TORRES",
+        "segundo_apellido": "VEGA",
+        "sexo": "MUJER",
+        "fecha_nacimiento": "1995-08-22",
+        "entidad_nacimiento": "CHIHUAHUA",
+        "municipio_nacimiento": "DELICIAS",
+        "pais_nacimiento": "MEXICO",
+        "nacionalidad": "MEXICANA",
+        "estatus_curp": "VIGENTE"
+      },
+      "sre": {
+        "numero_pasaporte": "G51730268",
+        "tipo": "ORDINARIO",
+        "nombres": "MARIANA SOFIA",
+        "apellidos": "TORRES VEGA",
+        "nacionalidad": "MEXICANA",
+        "fecha_emision": "2022-04-19",
+        "fecha_vencimiento": "2028-04-19",
+        "autoridad": "SECRETARIA DE RELACIONES EXTERIORES",
+        "lugar_emision": "CHIHUAHUA, CHIHUAHUA"
+      },
+      "ine": {
+        "clave_elector": "TRVGMR95082208M300",
+        "nombres": "MARIANA SOFIA",
+        "apellidos": "TORRES VEGA",
+        "fecha_nacimiento": "1995-08-22",
+        "sexo": "MUJER",
+        "vigencia": "2024",
+        "en_lista_nominal": false,
+        "domicilio": {
+          "calle": "C. JUAREZ 1208",
+          "colonia": "COL. CENTRO",
+          "municipio": "DELICIAS",
+          "estado": "CHIHUAHUA",
+          "cp": "33000"
+        }
+      },
+      "_nota": "Sin registro en SAT ni IMSS y sin documentos: sirve para mostrar faltantes con enlace oficial",
+      "documentos_demo": []
     }
   ]
 }

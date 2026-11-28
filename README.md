@@ -32,6 +32,8 @@ con reglas y se usan los documentos ficticios del expediente de demo. La demo no
 | --- | --- | --- |
 | A · expediente limpio | `MERL900315MCHNSR08` | Todo coincide; sale sin alertas graves |
 | B · expediente con problemas | `RUTC850722HCHZRR04` | Pasaporte vence en menos de 6 meses, domicilio INE ≠ SAT, empleador IMSS ≠ constancia, falta comprobante de ingresos |
+| C · expediente con documentos | `MOCA920514HCHNRR04` | Alejandro Montoya: sube sus 7 documentos (acta, CURP, INE, pasaporte, IMSS, CFE, estado de cuenta) y todo se confirma |
+| D · expediente incompleto | `TOVM950822MCHRGR03` | Sin registro en SAT ni IMSS, INE vencida y sin documentos: cada faltante trae su enlace oficial y botón para subir el documento |
 
 Cualquier otra CURP regresa "sin registro" en los 5 sistemas. Los conectores viven en `backend/app/sources/`, todos con
 la misma interfaz (`consultar(curp) -> {sistema, consultado_en, datos, estatus}`), listos para cambiarse por la
