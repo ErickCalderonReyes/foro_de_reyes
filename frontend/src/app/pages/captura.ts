@@ -15,7 +15,7 @@ const CURP_RE = /^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/;
       <p class="eyebrow-line">Visa B1/B2 · DS-160 con Super Intelligence</p>
       <h1>Prepara tu solicitud con claridad y confianza.</h1>
       <p class="lead">
-        Escribe tu nombre y tu CURP. Super Intelligence revisa tus datos en RENAPO, SRE, INE, SAT e IMSS, lee tus
+        Escribe tu nombre y tu CURP. Super Intelligence cruza tus datos de RENAPO, SRE, INE, SAT e IMSS (simulados en esta demo), lee tus
         documentos y te entrega cada respuesta del DS-160 lista para copiar, con su fuente y avisos de lo que no cuadra.
       </p>
       <div class="aviso">
