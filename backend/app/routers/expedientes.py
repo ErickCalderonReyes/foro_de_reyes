@@ -13,6 +13,7 @@ from ..sources.base import persona_demo, personas_demo
 router = APIRouter(prefix="/api", tags=["expedientes"])
 
 MAX_ARCHIVO = 15 * 1024 * 1024
+_TAREAS: set[asyncio.Task] = set()
 
 
 def _exp(eid: str) -> dict:
@@ -100,11 +101,24 @@ async def analizar(eid: str):
     analisis = ds160_service.construir_ds160(exp["nombre"], exp["curp"], exp["consultas"], documentos)
     analisis["documentos"] = documentos
     analisis["origen_documentos"] = origen_docs
-    analisis["resumen"] = await asyncio.to_thread(si_service.resumir, analisis)
+    # Respuesta inmediata con el resumen de respaldo; Super Intelligence redacta el suyo en segundo plano
+    analisis["resumen"] = si_service.resumen_respaldo(analisis)
+    analisis["resumen_pendiente"] = si_service.disponible()
     analisis["generado_en"] = datetime.now().astimezone().isoformat(timespec="seconds")
     exp["analisis"] = analisis
     exp["lista"] = False
+    if analisis["resumen_pendiente"]:
+        tarea = asyncio.create_task(_resumen_en_segundo_plano(analisis))
+        _TAREAS.add(tarea)
+        tarea.add_done_callback(_TAREAS.discard)
     return _publico(exp)
+
+
+async def _resumen_en_segundo_plano(analisis: dict):
+    try:
+        analisis["resumen"] = await asyncio.to_thread(si_service.resumir, analisis)
+    finally:
+        analisis["resumen_pendiente"] = False
 
 
 @router.post("/expedientes/{eid}/alertas/{alerta_id}/revisar")

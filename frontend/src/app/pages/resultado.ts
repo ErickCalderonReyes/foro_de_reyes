@@ -102,6 +102,9 @@ import { Campo, EstadoCampo, Expediente } from '../models';
 
               <div class="card">
                 <h2>Resumen</h2>
+                @if (a.resumen_pendiente) {
+                  <p class="small redactando"><span class="spinner"></span> Super Intelligence está redactando el análisis…</p>
+                }
                 <p class="small">{{ a.resumen.resumen }}</p>
                 <ul class="small recs">
                   @for (r of a.resumen.recomendaciones; track $index) { <li>{{ r }}</li> }
@@ -182,6 +185,7 @@ import { Campo, EstadoCampo, Expediente } from '../models';
     .alerta .row { display: flex; gap: 6px; margin-bottom: 4px; }
     .alerta p { margin: 4px 0; color: var(--ink-2); }
     .recs { padding-left: 18px; color: var(--ink-2); }
+    .redactando { display: flex; gap: 8px; align-items: center; color: var(--brand); font-weight: 600; }
     .doc { padding: 6px 0; border-top: 1px solid var(--line); }
     .err { color: var(--bad); }
     @media print {
@@ -223,8 +227,26 @@ export class Resultado implements OnInit {
   async ngOnInit() {
     try {
       this.exp.set(await this.api.expediente(this.id()));
+      this.esperarResumen();
     } catch {
       this.error.set('No se encontró el expediente. Si reiniciaste el backend, vuelve a capturarlo.');
+    }
+  }
+
+  /** Mientras Super Intelligence redacta el resumen, consulta cada 2 s (máximo 90 s). */
+  private async esperarResumen() {
+    for (let i = 0; i < 45 && this.exp()?.analisis?.resumen_pendiente; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      try {
+        const e = await this.api.expediente(this.id());
+        this.exp.update((prev) =>
+          prev?.analisis && e.analisis
+            ? { ...prev, analisis: { ...prev.analisis, resumen: e.analisis.resumen, resumen_pendiente: e.analisis.resumen_pendiente } }
+            : prev,
+        );
+      } catch {
+        return;
+      }
     }
   }
 

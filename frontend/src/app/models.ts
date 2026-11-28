@@ -79,6 +79,7 @@ export interface Analisis {
     generado_por: string;
   };
   generado_en: string;
+  resumen_pendiente?: boolean;
 }
 
 export interface Expediente {
