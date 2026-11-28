@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { Alerta, Consulta, Documento, Expediente, Health, PersonaDemo } from './models';
+import { Alerta, Consulta, Documento, Expediente, Health, PersonaDemo, PreguntaEntrevista, Retro } from './models';
 
 export const API_URL = 'http://localhost:8000/api';
 
@@ -52,6 +52,26 @@ export class ApiService {
 
   marcarLista(id: string) {
     return firstValueFrom(this.http.post<Expediente>(`${API_URL}/expedientes/${id}/lista`, {}));
+  }
+
+  iniciarEntrevista(id: string) {
+    return firstValueFrom(
+      this.http.post<{ preguntas: PreguntaEntrevista[]; voz: string }>(`${API_URL}/expedientes/${id}/entrevista`, {}),
+    );
+  }
+
+  responderEntrevista(id: string, preguntaId: string, respuesta: string) {
+    return firstValueFrom(
+      this.http.post<Retro>(`${API_URL}/expedientes/${id}/entrevista/responder`, { pregunta_id: preguntaId, respuesta }),
+    );
+  }
+
+  retroEntrevista(id: string, preguntaId: string) {
+    return firstValueFrom(this.http.get<Retro>(`${API_URL}/expedientes/${id}/entrevista/respuestas/${preguntaId}`));
+  }
+
+  voz(texto: string) {
+    return firstValueFrom(this.http.post(`${API_URL}/voz`, { texto }, { responseType: 'blob' }));
   }
 
   exportUrl(id: string) {

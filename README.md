@@ -14,6 +14,7 @@ en el portal oficial. **El agente nunca entra ni envía nada al portal del consu
 2. **Consulta en vivo:** los 5 sistemas se consultan uno por uno con su estado y hora; luego se leen los documentos y se cruzan las fuentes.
 3. **Resultado:** el DS-160 por secciones, con insignia de fuente en cada campo, estado (`confirmado`, `una_fuente`, `conflicto`, `faltante`), botón para copiar, panel de alertas y exportación a Word o PDF.
 4. **Revisión:** la persona marca cada alerta como revisada antes de dar por lista la solicitud.
+5. **Ensayo de entrevista:** un cónsul con voz (ElevenLabs) hace preguntas basadas en el propio expediente; la persona responde con el micrófono o escribiendo y Super Intelligence evalúa si su respuesta es clara y coincide con sus documentos.
 
 ## Qué hace la Super Intelligence
 
@@ -69,6 +70,9 @@ npm start                     # http://localhost:4200
 | POST | `/api/expedientes/{id}/analisis` | Cruza fuentes, llena el DS-160, genera alertas y resumen |
 | POST | `/api/expedientes/{id}/alertas/{alerta}/revisar` | Marca una alerta como revisada |
 | POST | `/api/expedientes/{id}/lista` | Da por lista la solicitud (requiere todas las alertas revisadas) |
+| POST | `/api/expedientes/{id}/entrevista` | Genera las preguntas del ensayo de entrevista según el expediente |
+| POST | `/api/expedientes/{id}/entrevista/responder` | Evalúa una respuesta (retro inmediata y luego la de Super Intelligence) |
+| POST | `/api/voz` | Convierte texto en la voz del cónsul con ElevenLabs |
 | GET | `/api/expedientes/{id}/export.docx` | DS-160 prellenado en Word editable, con fuente y fecha de cada dato |
 
 ## Stack
@@ -76,6 +80,7 @@ npm start                     # http://localhost:4200
 - **Backend:** Python, FastAPI, Pydantic, SDK oficial `anthropic`, python-docx.
 - **Frontend:** Angular (standalone components y signals).
 - **Super Intelligence:** API de Claude, llamada solo desde el backend; la llave vive en `backend/.env`.
+- **Voz:** ElevenLabs (texto a voz) para el cónsul; sin llave se usa la voz del navegador. El micrófono usa el reconocimiento de voz del navegador (Chrome o Edge).
 
 ## Equipo
 

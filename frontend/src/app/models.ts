@@ -5,6 +5,7 @@ export interface Health {
   status: string;
   servicio: string;
   super_intelligence: string;
+  voz?: string;
   sistemas: { clave: string; nombre: string }[];
 }
 
@@ -91,4 +92,21 @@ export interface Expediente {
   analisis: Analisis | null;
   lista: boolean;
   sistemas: Sistema[];
+}
+
+export interface PreguntaEntrevista {
+  id: string;
+  pregunta: string;
+  motivo: string;
+  esperado: string;
+  campo_id: string | null;
+  conflicto?: boolean;
+}
+
+export interface Retro {
+  evaluacion: 'bien' | 'mejorable' | 'riesgo';
+  comentario: string;
+  sugerencia: string;
+  generado_por: string;
+  pendiente?: boolean;
 }

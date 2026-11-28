@@ -25,6 +25,7 @@ import { Alerta, Expediente } from '../models';
             <div class="row">
               <a class="btn primary" [href]="api.exportUrl(e.id)">⬇ Descargar Word</a>
               <a class="btn" [routerLink]="['/resultado', e.id]">Ver respuestas para copiar</a>
+              <a class="btn" [routerLink]="['/entrevista', e.id]">🎙️ Ensayar entrevista</a>
               <a class="btn ghost" routerLink="/">Nuevo expediente</a>
             </div>
           </div>
