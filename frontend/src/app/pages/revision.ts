@@ -11,7 +11,7 @@ import { Alerta, Expediente } from '../models';
       <section class="container narrow">
         <div class="head">
           <div>
-            <p class="eyebrow">Revisión final</p>
+            <p class="eyebrow-line">Revisión final</p>
             <h1>{{ e.nombre }}</h1>
             <p class="muted">Marca cada alerta como revisada. Cuando no quede ninguna pendiente puedes dar la solicitud por lista.</p>
           </div>

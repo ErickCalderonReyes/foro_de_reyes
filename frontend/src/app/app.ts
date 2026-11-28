@@ -11,38 +11,49 @@ import { Health } from './models';
       <div class="container bar">
         <a routerLink="/" class="logo">
           <span class="mark">SI</span>
-          <span><strong>SI for Visa</strong><small>DS-160 con Super Intelligence</small></span>
+          <span><strong>SI for Visa</strong><small>Organiza tu información</small></span>
         </a>
-        <div class="status">
+        <nav class="status">
+          <a routerLink="/" class="nav">Formulario</a>
           @if (health(); as h) {
-            <span class="chip ok">● API {{ h.status }}</span>
-            <span class="chip" [class.ok]="h.super_intelligence === 'conectada'" [class.warn]="h.super_intelligence !== 'conectada'">
-              Super Intelligence: {{ h.super_intelligence }}
+            <span class="pill" [class.off]="h.super_intelligence !== 'conectada'">
+              <span class="dot"></span> {{ h.super_intelligence === 'conectada' ? 'Super Intelligence activa' : 'Modo respaldo' }}
             </span>
           } @else if (error()) {
-            <span class="chip bad">● Backend sin conexión</span>
+            <span class="pill bad"><span class="dot"></span> Backend sin conexión</span>
           } @else {
-            <span class="chip"><span class="spinner"></span> Conectando…</span>
+            <span class="pill"><span class="spinner"></span> Conectando…</span>
           }
-        </div>
+        </nav>
       </div>
     </header>
     <main>
       <router-outlet />
     </main>
-    <footer class="container muted small no-print">
-      Datos 100% ficticios para el Super Intelligence Hackathon · Chihuahua 2026. Los sistemas de gobierno están simulados.
-      SI for Visa nunca entra ni envía nada al portal del consulado.
+    <footer class="no-print">
+      <div class="container foot">
+        <span>© 2026 SI for Visa · Prototipo demostrativo · Datos ficticios</span>
+        <span>No es un sitio gubernamental.</span>
+      </div>
     </footer>
   `,
   styles: `
     .topbar { background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 10; }
-    .bar { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; padding-bottom: 12px; gap: 12px; flex-wrap: wrap; }
-    .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+    .bar { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; gap: 12px; flex-wrap: wrap; }
+    .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+    .logo strong { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.05rem; }
     .logo small { display: block; color: var(--muted); font-size: .75rem; }
-    .mark { background: var(--brand); color: #fff; font-weight: 800; border-radius: 9px; width: 38px; height: 38px; display: grid; place-items: center; letter-spacing: .5px; }
-    .status { display: flex; gap: 8px; flex-wrap: wrap; }
-    footer { padding-top: 8px; padding-bottom: 32px; }
+    .mark { background: var(--ink); color: #fff; font-weight: 800; border-radius: 10px; width: 40px; height: 40px; display: grid; place-items: center; font-size: .9rem; letter-spacing: .5px; }
+    .status { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+    .nav { color: var(--ink); font-weight: 600; text-decoration: none; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--brand-soft); border: 1px solid #cfe3dd; color: var(--brand); font-weight: 600; font-size: .8rem; }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .pill.off { background: var(--warn-soft); border-color: #f3dcb5; color: var(--warn); }
+    .pill.off .dot { background: var(--warn); }
+    .pill.bad { background: var(--bad-soft); border-color: #f5c9c4; color: var(--bad); }
+    .pill.bad .dot { background: var(--bad); }
+    footer { border-top: 1px solid var(--line); margin-top: 40px; }
+    .foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: .8rem; padding-top: 22px; padding-bottom: 28px; }
   `,
 })
 export class App implements OnInit {

@@ -12,7 +12,7 @@ import { Campo, EstadoCampo, Expediente } from '../models';
         <section class="container">
           <div class="head">
             <div>
-              <p class="eyebrow">DS-160 prellenado · Visa B1/B2</p>
+              <p class="eyebrow-line">DS-160 prellenado · Visa B1/B2</p>
               <h1>{{ e.nombre }}</h1>
               <p class="mono muted">{{ e.curp }} · generado {{ hora(a.generado_en) }}</p>
             </div>

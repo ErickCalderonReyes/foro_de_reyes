@@ -41,7 +41,7 @@ function vistaPrevia(c: Consulta): string {
     <section class="container">
       <div class="head">
         <div>
-          <p class="eyebrow">Consulta en vivo</p>
+          <p class="eyebrow-line">Consulta en vivo</p>
           <h1>{{ exp()?.nombre }}</h1>
           <p class="mono muted">{{ exp()?.curp }}</p>
         </div>
