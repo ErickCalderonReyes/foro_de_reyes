@@ -12,6 +12,8 @@ const CURP_RE = /^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/;
   imports: [FormsModule],
   template: `
     <section class="container hero">
+      <div class="hero-grid">
+      <div>
       <p class="eyebrow-line">Visa B1/B2 · DS-160 con Super Intelligence</p>
       <h1>Prepara tu solicitud con claridad y confianza.</h1>
       <p class="lead">
@@ -22,6 +24,9 @@ const CURP_RE = /^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/;
         <span class="i">i</span>
         <span><strong>Importante:</strong> esta es una demostración con datos ficticios. Los sistemas de gobierno están
           simulados, no envía solicitudes y no está afiliada al gobierno de Estados Unidos.</span>
+      </div>
+      </div>
+      <img class="portada" src="portada.jpg" alt="SI for Visa: todos los portales que necesitas para tu DS-160 en un solo lugar" />
       </div>
     </section>
 
@@ -129,6 +134,9 @@ const CURP_RE = /^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/;
   `,
   styles: `
     .hero { padding-top: 44px; padding-bottom: 8px; }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; align-items: center; }
+    .portada { width: 100%; border-radius: 18px; box-shadow: 0 18px 40px rgba(23, 59, 59, .18); display: block; }
+    @media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; } .portada { max-width: 640px; } }
     .hero h1 { font-size: clamp(2rem, 4.2vw, 3.1rem); font-weight: 800; max-width: 760px; letter-spacing: -.035em; margin-bottom: 18px; }
     .lead { color: var(--ink-2); max-width: 740px; font-size: 1.05rem; margin-bottom: 24px; }
     .grid { display: grid; grid-template-columns: 1.65fr 1fr; gap: 22px; align-items: start; }

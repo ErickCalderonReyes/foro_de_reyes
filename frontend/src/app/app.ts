@@ -10,7 +10,7 @@ import { Health } from './models';
     <header class="topbar no-print">
       <div class="container bar">
         <a routerLink="/" class="logo">
-          <span class="mark">SI</span>
+          <img class="mark" src="icono-180.png" alt="SI for Visa" width="40" height="40" />
           <span><strong>SI for Visa</strong><small>Organiza tu información</small></span>
         </a>
         <nav class="status">
@@ -43,7 +43,7 @@ import { Health } from './models';
     .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
     .logo strong { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.05rem; }
     .logo small { display: block; color: var(--muted); font-size: .75rem; }
-    .mark { background: var(--ink); color: #fff; font-weight: 800; border-radius: 10px; width: 40px; height: 40px; display: grid; place-items: center; font-size: .9rem; letter-spacing: .5px; }
+    .mark { width: 42px; height: 42px; border-radius: 10px; background: #fff; border: 1px solid var(--line); padding: 3px; object-fit: contain; }
     .status { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
     .nav { color: var(--ink); font-weight: 600; text-decoration: none; }
     .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; background: var(--brand-soft); border: 1px solid #cfe3dd; color: var(--brand); font-weight: 600; font-size: .8rem; }

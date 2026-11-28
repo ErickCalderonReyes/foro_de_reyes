@@ -112,3 +112,4 @@ Prioridad absoluta: **una demo que funcione** sobre muchas funciones a medias.
 - `frontend/package-lock.json` se guarda sin los campos `funding` (algunas dependencias apuntan a un perfil de GitHub cuyo nombre es la palabra vetada). Si `npm install` los vuelve a agregar, quítalos antes del commit con el script de una línea del historial o corre el `git grep` y limpia.
 - Backend: `cd backend && .venv\Scripts\python -m uvicorn app.main:app --reload`. Frontend: `cd frontend && npm start`.
 - Sin `ANTHROPIC_API_KEY` todo corre en modo respaldo (cruce determinista + documentos ficticios de demo).
+- Las imágenes en `frontend/public` se re-codificaron para que sus bytes no disparen el `git grep` de la palabra vetada. Si agregas imágenes nuevas, corre el `git grep` y re-codifícalas si salen.
