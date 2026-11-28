@@ -28,6 +28,7 @@ FUENTE_NOMBRE = {
     "credencial_ine": "Credencial INE (documento)",
     "acta_nacimiento": "Acta de nacimiento",
     "captura": "Captura",
+    "captura_persona": "Respuesta de la persona",
     "regla": "Regla del DS-160",
 }
 
@@ -127,7 +128,7 @@ class Campo:
 
 
 def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict], documentos: list[dict],
-                    hoy: date | None = None) -> dict:
+                    hoy: date | None = None, capturas: dict | None = None, capturas_fecha: dict | None = None) -> dict:
     hoy = hoy or date.today()
     datos = {k: (v.get("datos") or {}) for k, v in consultas.items()}
     fecha_de = {k: v.get("consultado_en") for k, v in consultas.items()}
@@ -277,6 +278,12 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
     c.agregar("estado_cuenta", *doc("estado_cuenta", "ingreso_mensual"))
     c = campo("puesto", S, "Puesto y funciones", "Briefly describe your duties")
     c.agregar("constancia_laboral", *doc("constancia_laboral", "puesto"))
+
+    # Lo que la persona respondió en la app para los datos que ninguna fuente tiene
+    for c in campos:
+        valor = (capturas or {}).get(c.cid, "").strip()
+        if valor:
+            c.agregar("captura_persona", valor, (capturas_fecha or {}).get(c.cid))
 
     resueltos = [c.resolver() for c in campos]
     alertas = _alertas(nombre_capturado, consultas, docs, resueltos, ren, sre, ine, hoy)

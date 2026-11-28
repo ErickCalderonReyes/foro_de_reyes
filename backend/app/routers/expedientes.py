@@ -4,6 +4,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import Response
+from pydantic import BaseModel
 
 from ..models.schemas import ExpedienteIn
 from ..services import ds160_service, export_service, pdf_service, si_service, store
@@ -104,7 +105,12 @@ async def analizar(eid: str):
             documentos += extra
             origen_docs = "demo" if not exp["documentos"] else "mixto"
 
-    analisis = ds160_service.construir_ds160(exp["nombre"], exp["curp"], exp["consultas"], documentos)
+    analisis = ds160_service.construir_ds160(exp["nombre"], exp["curp"], exp["consultas"], documentos,
+                                             capturas=exp.get("capturas"), capturas_fecha=exp.get("capturas_fecha"))
+    # Conserva las alertas que la persona ya marcó como revisadas
+    previas = {a["id"]: a["revisada"] for a in (exp.get("analisis") or {}).get("alertas", [])}
+    for al in analisis["alertas"]:
+        al["revisada"] = previas.get(al["id"], False)
     analisis["documentos"] = documentos
     analisis["origen_documentos"] = origen_docs
     # Respuesta inmediata con el resumen de respaldo; Super Intelligence redacta el suyo en segundo plano
@@ -125,6 +131,28 @@ async def _resumen_en_segundo_plano(analisis: dict):
         analisis["resumen"] = await asyncio.to_thread(si_service.resumir, analisis)
     finally:
         analisis["resumen_pendiente"] = False
+
+
+class CapturasIn(BaseModel):
+    valores: dict[str, str]
+
+
+@router.post("/expedientes/{eid}/capturas")
+async def guardar_capturas(eid: str, body: CapturasIn):
+    """La persona responde aquí mismo los datos que ninguna fuente tiene; se recalcula el DS-160."""
+    exp = _exp(eid)
+    capturas = exp.setdefault("capturas", {})
+    fechas = exp.setdefault("capturas_fecha", {})
+    ahora = datetime.now().astimezone().isoformat(timespec="seconds")
+    for campo_id, valor in body.valores.items():
+        valor = valor.strip()[:300]
+        if valor:
+            capturas[campo_id] = valor
+            fechas[campo_id] = ahora
+        else:
+            capturas.pop(campo_id, None)
+            fechas.pop(campo_id, None)
+    return await analizar(eid)
 
 
 @router.post("/expedientes/{eid}/alertas/{alerta_id}/revisar")
