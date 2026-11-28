@@ -10,6 +10,8 @@ import re
 import unicodedata
 from datetime import date, datetime
 
+from . import enlaces
+
 FUENTE_NOMBRE = {
     "renapo": "RENAPO",
     "sre": "SRE",
@@ -260,17 +262,23 @@ def _conteo(campos):
     return out
 
 
+CONFLICTO_ENLACE = {"domicilio": "comprobante_domicilio", "empleador": "imss", "fecha_ingreso": "imss"}
+
+
 def _alertas(nombre_capturado, consultas, docs, campos, ren, sre, ine, hoy):
     alertas = []
 
-    def add(aid, severidad, titulo, detalle, fuentes, campo_id=None):
+    def add(aid, severidad, titulo, detalle, fuentes, campo_id=None, enlace_de=None, documento_de=None):
         alertas.append({"id": aid, "severidad": severidad, "titulo": titulo, "detalle": detalle,
-                        "fuentes": fuentes, "campo_id": campo_id, "revisada": False})
+                        "fuentes": fuentes, "campo_id": campo_id, "revisada": False,
+                        "enlace": enlaces.enlace(enlace_de) if enlace_de else None,
+                        "documento_sugerido": enlaces.DOCUMENTO_SUGERIDO.get(documento_de) if documento_de else None})
 
     for clave, c in consultas.items():
         if c.get("estatus") != "encontrado":
             add(f"sin_registro_{clave}", "alta", f'{c.get("nombre", clave)} no tiene registro con esta CURP',
-                "Verifica que la CURP esté bien escrita. Sin este sistema faltarán datos del formulario.", [clave])
+                "Verifica que la CURP esté bien escrita. Si no aparece, descarga el documento en el sitio oficial "
+                "y súbelo aquí para completar los datos.", [clave], enlace_de=clave, documento_de=clave)
 
     if ren:
         nombre_ren = f'{ren.get("nombres", "")} {ren.get("primer_apellido", "")} {ren.get("segundo_apellido", "")}'
@@ -285,34 +293,37 @@ def _alertas(nombre_capturado, consultas, docs, campos, ren, sre, ine, hoy):
         if dias < 0:
             add("pasaporte_vencido", "alta", "El pasaporte está vencido",
                 f"Venció el {venc.isoformat()}. Hay que renovarlo antes de llenar el DS-160.", ["sre"],
-                "pasaporte_vencimiento")
+                "pasaporte_vencimiento", enlace_de="sre")
         elif dias < 183:
             add("pasaporte_por_vencer", "alta", "El pasaporte vence en menos de 6 meses",
                 f"Vence el {venc.isoformat()} (en {dias} días). Se recomienda renovarlo antes de la cita consular.",
-                ["sre"], "pasaporte_vencimiento")
+                ["sre"], "pasaporte_vencimiento", enlace_de="sre")
 
     vig = ine.get("vigencia")
     if vig and str(vig).isdigit() and int(vig) < hoy.year:
-        add("ine_vencida", "media", "La credencial del INE no está vigente", f"Vigencia: {vig}.", ["ine"])
+        add("ine_vencida", "media", "La credencial del INE no está vigente", f"Vigencia: {vig}.", ["ine"], enlace_de="ine", documento_de="ine")
 
     for c in campos:
         if c["estado"] == "conflicto":
             add(f"conflicto_{c['id']}", "alta" if c["id"] in {"empleador", "pasaporte_numero"} else "media",
                 f"{c['etiqueta']}: las fuentes no coinciden", c["nota"],
-                [f["fuente"] for f in c["fuentes"]], c["id"])
+                [f["fuente"] for f in c["fuentes"]], c["id"],
+                enlace_de=CONFLICTO_ENLACE.get(c["id"]), documento_de=CONFLICTO_ENLACE.get(c["id"]))
 
     if "estado_cuenta" not in docs:
         add("falta_comprobante_ingresos", "media", "Falta comprobante de ingresos",
             "No hay estado de cuenta en el expediente. El consulado suele pedir prueba de solvencia económica.",
-            ["expediente"], "ingreso_mensual")
+            ["expediente"], "ingreso_mensual", documento_de="estado_cuenta")
     if "constancia_laboral" not in docs and "historial_imss" not in docs:
         add("falta_constancia", "media", "Falta constancia laboral",
-            "No hay constancia laboral en el expediente para confirmar el empleo.", ["expediente"], "empleador")
+            "No hay constancia laboral en el expediente para confirmar el empleo.", ["expediente"], "empleador",
+            enlace_de="imss", documento_de="constancia_laboral")
 
     faltan_viaje = [c["etiqueta"] for c in campos if c["estado"] == "faltante"]
     if faltan_viaje:
         add("faltantes_captura", "info", f"{len(faltan_viaje)} datos los debe capturar la persona",
-            "No están en ningún sistema ni documento: " + ", ".join(faltan_viaje) + ".", ["expediente"])
+            "No están en ningún sistema ni documento: " + ", ".join(faltan_viaje) + ". Los capturas tú en el portal oficial.",
+            ["expediente"], enlace_de="ds160")
 
     orden = {"alta": 0, "media": 1, "info": 2}
     alertas.sort(key=lambda a: orden[a["severidad"]])
