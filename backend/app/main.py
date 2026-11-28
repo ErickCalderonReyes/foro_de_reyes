@@ -7,6 +7,7 @@ load_dotenv()
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 from fastapi.responses import FileResponse  # noqa: E402
 
 from .routers import entrevista, expedientes, health  # noqa: E402
@@ -21,6 +22,9 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Content-Disposition"],
 )
+
+# Comprime las respuestas (el JS de Angular baja de ~350 KB a ~90 KB): importante detrás de un túnel lento
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 app.include_router(health.router)
 app.include_router(expedientes.router)
