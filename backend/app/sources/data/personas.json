@@ -219,12 +219,12 @@
         "lugar_emision": "CHIHUAHUA, CHIHUAHUA"
       },
       "ine": {
-        "clave_elector": "MNCRAL92051408H500",
+        "clave_elector": "MNCRAL92051408H100",
         "nombres": "ALEJANDRO",
         "apellidos": "MONTOYA CARDENAS",
         "fecha_nacimiento": "1992-05-14",
         "sexo": "HOMBRE",
-        "vigencia": "2032",
+        "vigencia": "2031",
         "en_lista_nominal": true,
         "domicilio": {
           "calle": "AV. MIRADOR 4512",

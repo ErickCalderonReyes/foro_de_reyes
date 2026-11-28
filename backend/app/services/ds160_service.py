@@ -25,7 +25,8 @@ FUENTE_NOMBRE = {
     "historial_imss": "Historial IMSS (documento)",
     "comprobante_domicilio": "Comprobante de domicilio",
     "constancia_fiscal": "Constancia fiscal (documento)",
-    "ine": "INE (documento)",
+    "credencial_ine": "Credencial INE (documento)",
+    "acta_nacimiento": "Acta de nacimiento",
     "captura": "Captura",
     "regla": "Regla del DS-160",
 }
@@ -158,13 +159,13 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
     c.agregar("renapo", apellidos_ren, fecha_de.get("renapo"))
     c.agregar("sre", sre.get("apellidos"), fecha_de.get("sre"))
     c.agregar("ine", ine.get("apellidos"), fecha_de.get("ine"))
-    de_docs(c, "apellidos", "curp", "pasaporte")
+    de_docs(c, "apellidos", "curp", "pasaporte", "acta_nacimiento", "credencial_ine")
 
     c = campo("nombres", S, "Nombre(s)", "Given Names")
     c.agregar("renapo", ren.get("nombres"), fecha_de.get("renapo"))
     c.agregar("sre", sre.get("nombres"), fecha_de.get("sre"))
     c.agregar("ine", ine.get("nombres"), fecha_de.get("ine"))
-    de_docs(c, "nombres", "curp", "pasaporte")
+    de_docs(c, "nombres", "curp", "pasaporte", "acta_nacimiento", "credencial_ine")
 
     c = campo("alfabeto_nativo", S, "Nombre en alfabeto nativo", "Full Name in Native Alphabet")
     c.agregar("regla", "DOES NOT APPLY (marcar la casilla)", None)
@@ -174,21 +175,21 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
     c = campo("sexo", S, "Sexo", "Sex", norm=norm_sexo)
     c.agregar("renapo", ren.get("sexo"), fecha_de.get("renapo"))
     c.agregar("ine", ine.get("sexo"), fecha_de.get("ine"))
-    de_docs(c, "sexo", "curp", "pasaporte")
+    de_docs(c, "sexo", "curp", "pasaporte", "acta_nacimiento", "credencial_ine")
 
     campo("estado_civil", S, "Estado civil", "Marital Status", nota_faltante=CAPTURA)
 
     c = campo("fecha_nacimiento", S, "Fecha de nacimiento", "Date of Birth")
     c.agregar("renapo", ren.get("fecha_nacimiento"), fecha_de.get("renapo"))
     c.agregar("ine", ine.get("fecha_nacimiento"), fecha_de.get("ine"))
-    de_docs(c, "fecha_nacimiento", "curp", "pasaporte")
+    de_docs(c, "fecha_nacimiento", "curp", "pasaporte", "acta_nacimiento", "credencial_ine")
 
     c = campo("ciudad_nacimiento", S, "Ciudad de nacimiento", "City")
     c.agregar("renapo", ren.get("municipio_nacimiento"), fecha_de.get("renapo"))
-    de_docs(c, "ciudad_nacimiento", "curp", "pasaporte")
+    de_docs(c, "ciudad_nacimiento", "curp", "pasaporte", "acta_nacimiento")
     c = campo("estado_nacimiento", S, "Estado de nacimiento", "State/Province")
     c.agregar("renapo", ren.get("entidad_nacimiento"), fecha_de.get("renapo"))
-    de_docs(c, "estado_nacimiento", "curp", "pasaporte")
+    de_docs(c, "estado_nacimiento", "curp", "pasaporte", "acta_nacimiento")
     c = campo("pais_nacimiento", S, "País de nacimiento", "Country/Region")
     c.agregar("renapo", ren.get("pais_nacimiento"), fecha_de.get("renapo"))
 
@@ -201,7 +202,7 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
 
     c = campo("id_nacional", S, "Número de identificación nacional (CURP)", "National Identification Number")
     c.agregar("renapo", ren.get("curp"), fecha_de.get("renapo"))
-    de_docs(c, "curp", "curp", "pasaporte")
+    de_docs(c, "curp", "curp", "pasaporte", "acta_nacimiento", "credencial_ine")
 
     c = campo("ssn", S, "Número de Seguro Social de EUA", "U.S. Social Security Number")
     c.agregar("regla", "DOES NOT APPLY (si nunca has tenido uno)", None)
@@ -224,7 +225,7 @@ def construir_ds160(nombre_capturado: str, curp: str, consultas: dict[str, dict]
     c = campo("domicilio", S, "Domicilio particular", "Home Address", norm=norm_domicilio)
     c.agregar("ine", domicilio_texto(ine.get("domicilio")), fecha_de.get("ine"))
     c.agregar("sat", domicilio_texto(sat.get("domicilio_fiscal")), fecha_de.get("sat"))
-    de_docs(c, "domicilio", "comprobante_domicilio", "estado_cuenta", "constancia_fiscal", "ine")
+    de_docs(c, "domicilio", "comprobante_domicilio", "estado_cuenta", "constancia_fiscal", "credencial_ine")
     campo("telefono", S, "Teléfono principal", "Primary Phone Number",
           nota_faltante="Ningún sistema oficial guarda el teléfono. Lo captura la persona.")
     campo("correo", S, "Correo electrónico", "Email Address",
@@ -300,7 +301,7 @@ def _conteo(campos):
 
 
 # Documento que cubre a cada sistema cuando este no tiene registro
-COBERTURA = {"renapo": "curp", "sre": "pasaporte", "ine": "ine", "sat": "constancia_fiscal", "imss": "historial_imss"}
+COBERTURA = {"renapo": "curp", "sre": "pasaporte", "ine": "credencial_ine", "sat": "constancia_fiscal", "imss": "historial_imss"}
 CONFLICTO_ENLACE = {"domicilio": "comprobante_domicilio", "empleador": "imss", "fecha_ingreso": "imss"}
 
 

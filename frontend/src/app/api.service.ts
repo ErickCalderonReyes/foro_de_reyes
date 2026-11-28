@@ -29,9 +29,12 @@ export class ApiService {
     return firstValueFrom(this.http.post<Consulta>(`${API_URL}/expedientes/${id}/consultas/${sistema}`, {}));
   }
 
-  subirDocumentos(id: string, archivos: File[]) {
+  async subirDocumentos(id: string, archivos: File[]) {
     const form = new FormData();
-    archivos.forEach((a) => form.append('archivos', a, a.name));
+    for (const a of archivos) {
+      const listo = await reducirFoto(a);
+      form.append('archivos', listo, listo.name);
+    }
     return firstValueFrom(
       this.http.post<{ leidos: Documento[]; no_leidos: { archivo: string; motivo: string }[] }>(
         `${API_URL}/expedientes/${id}/documentos`,
@@ -79,6 +82,27 @@ export class ApiService {
   }
 }
 
+/**
+ * Las fotos del celular suelen pesar varios MB; la API de Claude acepta imágenes de hasta 5 MB.
+ * Se reducen a 2000 px de lado mayor en JPEG antes de subirlas. Los PDF se suben tal cual.
+ */
+export async function reducirFoto(archivo: File): Promise<File> {
+  if (!archivo.type.startsWith('image/') || archivo.size < 1_500_000) return archivo;
+  try {
+    const bitmap = await createImageBitmap(archivo);
+    const escala = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * escala);
+    canvas.height = Math.round(bitmap.height * escala);
+    canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+    if (!blob) return archivo;
+    return new File([blob], archivo.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch {
+    return archivo; // formato que el navegador no puede abrir (p. ej. HEIC): se sube tal cual
+  }
+}
+
 /** Etiquetas comunes para la interfaz */
 export const ESTADO_LABEL: Record<string, string> = {
   confirmado: 'Confirmado',
@@ -99,6 +123,9 @@ export const FUENTE_CORTA: Record<string, string> = {
   curp: 'CURP (doc.)',
   historial_imss: 'IMSS (doc.)',
   comprobante_domicilio: 'Comp. domicilio',
+  acta_nacimiento: 'Acta nac.',
+  credencial_ine: 'INE (doc.)',
+  constancia_fiscal: 'Const. fiscal',
   captura: 'Captura',
   regla: 'Regla DS-160',
   expediente: 'Expediente',
