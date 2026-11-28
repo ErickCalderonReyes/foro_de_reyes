@@ -67,6 +67,24 @@ import { Campo, EstadoCampo, Expediente } from '../models';
                         @if (c.estado === 'conflicto' || c.estado === 'faltante') {
                           <div class="nota">{{ c.nota }}</div>
                         }
+                        @if (esCapturable(c)) {
+                          <div class="captura no-print">
+                            @if (OPCIONES[c.id]; as ops) {
+                              <select [value]="borrador()[c.id] ?? valorCapturado(c)" (change)="editar(c.id, $any($event.target).value)">
+                                <option value="">Elige una opción…</option>
+                                @for (o of ops; track o) { <option [value]="o">{{ o }}</option> }
+                              </select>
+                            } @else {
+                              <input [type]="c.id === 'fecha_llegada' ? 'date' : 'text'" [placeholder]="PISTAS[c.id] || 'Escribe tu respuesta'"
+                                     [value]="borrador()[c.id] ?? valorCapturado(c)" (input)="editar(c.id, $any($event.target).value)"
+                                     (keydown.enter)="guardarCaptura(c)" />
+                            }
+                            <button class="btn sm primary" (click)="guardarCaptura(c)"
+                                    [disabled]="guardando() === c.id || (borrador()[c.id] ?? valorCapturado(c)) === valorCapturado(c)">
+                              @if (guardando() === c.id) { <span class="spinner"></span> } @else { Guardar }
+                            </button>
+                          </div>
+                        }
                       </div>
                       <div class="side">
                         <span class="chip" [class]="c.estado">{{ ESTADO_LABEL[c.estado] }}</span>
@@ -200,6 +218,9 @@ import { Campo, EstadoCampo, Expediente } from '../models';
     .alerta .row { display: flex; gap: 6px; margin-bottom: 4px; }
     .alerta p { margin: 4px 0; color: var(--ink-2); }
     .recs { padding-left: 18px; color: var(--ink-2); }
+    .captura { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+    .captura input, .captura select { flex: 1; padding: 8px 10px; border: 1px solid #d6ddd8; border-radius: 8px; font: inherit; font-size: .88rem; background: #fff; color: var(--ink); }
+    .captura input:focus, .captura select:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand-2); }
     .resolver { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; align-items: flex-start; }
     .oficial { font-size: .8rem; font-weight: 600; color: var(--brand); text-decoration: none; }
     .oficial:hover { text-decoration: underline; }
@@ -229,6 +250,23 @@ export class Resultado implements OnInit {
   readonly filtro = signal<EstadoCampo | null>(null);
   readonly copiado = signal<string | null>(null);
   readonly subiendo = signal<string | null>(null);
+  readonly guardando = signal<string | null>(null);
+  readonly borrador = signal<Record<string, string>>({});
+  protected readonly OPCIONES: Record<string, string[]> = {
+    otros_nombres: ['NO', 'SÍ (anótalos en el portal)'],
+    estado_civil: ['SOLTERO(A)', 'CASADO(A)', 'UNIÓN LIBRE', 'DIVORCIADO(A)', 'VIUDO(A)', 'SEPARADO(A) LEGALMENTE'],
+  };
+  protected readonly PISTAS: Record<string, string> = {
+    duracion: 'Ej. 7 días',
+    domicilio_eua: 'Ej. Hotel Marriott, 1600 N Mesa St, El Paso, TX 79902',
+    telefono: 'Ej. 614 123 4567',
+    correo: 'tucorreo@ejemplo.com',
+    contacto_eua: 'Ej. Hotel donde te hospedas, con su teléfono',
+    empleador_domicilio: 'Calle, número, colonia, ciudad',
+    empleador_telefono: 'Ej. 614 410 2200',
+    ingreso_mensual: 'Ej. 25,000 MXN',
+    puesto: 'Ej. Supervisor de producción: coordino turnos y calidad',
+  };
   readonly aviso = signal('');
 
   readonly secciones = computed(() => {
@@ -290,6 +328,36 @@ export class Resultado implements OnInit {
     }
     this.copiado.set(c.id);
     setTimeout(() => this.copiado() === c.id && this.copiado.set(null), 1500);
+  }
+
+  /** Campos que la persona puede responder aquí: los que no tiene ninguna fuente o los que ya respondió. */
+  esCapturable(c: Campo) {
+    return c.estado === 'faltante' || c.fuentes.some((f) => f.fuente === 'captura_persona');
+  }
+
+  valorCapturado(c: Campo) {
+    return c.fuentes.find((f) => f.fuente === 'captura_persona')?.valor ?? '';
+  }
+
+  editar(id: string, valor: string) {
+    this.borrador.update((b) => ({ ...b, [id]: valor }));
+  }
+
+  async guardarCaptura(c: Campo) {
+    const valor = (this.borrador()[c.id] ?? this.valorCapturado(c)).trim();
+    this.guardando.set(c.id);
+    try {
+      this.exp.set(await this.api.guardarCapturas(this.id(), { [c.id]: valor }));
+      this.borrador.update((b) => {
+        const { [c.id]: _, ...resto } = b;
+        return resto;
+      });
+      this.esperarResumen();
+    } catch {
+      this.aviso.set('No se pudo guardar tu respuesta.');
+    } finally {
+      this.guardando.set(null);
+    }
   }
 
   /** Sube el documento que resuelve una alerta, lo lee con Super Intelligence y recalcula el DS-160. */

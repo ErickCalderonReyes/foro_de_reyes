@@ -78,6 +78,10 @@ export class ApiService {
     return firstValueFrom(this.http.post(`${API_URL}/voz`, { texto }, { responseType: 'blob' }));
   }
 
+  guardarCapturas(id: string, valores: Record<string, string>) {
+    return firstValueFrom(this.http.post<Expediente>(`${API_URL}/expedientes/${id}/capturas`, { valores }));
+  }
+
   pdfUrl(id: string) {
     return `${API_URL}/expedientes/${id}/export.pdf`;
   }
@@ -133,6 +137,7 @@ export const FUENTE_CORTA: Record<string, string> = {
   constancia_fiscal: 'Const. fiscal',
   captura: 'Captura',
   regla: 'Regla DS-160',
+  captura_persona: 'Tu respuesta',
   expediente: 'Expediente',
 };
 
